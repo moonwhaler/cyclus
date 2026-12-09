@@ -66,8 +66,6 @@ Get the latest APK from [Releases](../../releases/latest). Requires Android 10 o
 The release builds are signed with this certificate (SHA-256), so you can check that an APK is genuine:
 `9A:2F:7A:A3:C6:13:04:2D:F1:F6:F6:2F:0D:0F:1D:97:66:FB:58:5C:9B:E0:C3:20:62:7A:F2:9E:6D:47:23:56`
 
-An iPhone version is planned on the same shared core.
-
 ## License
 Cyclus is free software: you can redistribute it and/or modify it under the terms of the
 [GNU General Public License, version 3](LICENSE) (GPL-3.0-only). It comes without any warranty.
@@ -83,7 +81,7 @@ About Cyclus › Open-source licenses.
 ## For developers
 
 Kotlin Multiplatform: the engines, presenters, storage and backup format are shared Kotlin (`shared/`); the Android
-app (`androidApp/`) is Jetpack Compose with Material 3 Expressive and is the reference for the planned iOS app.
+app (`androidApp/`) is Jetpack Compose with Material 3 Expressive.
 
 ### Build and test
 ```sh
@@ -112,10 +110,10 @@ python3 tools/screens/capture.py # reference screenshots (emulator only)
 ### Documents
 | File | What it is |
 |---|---|
-| [`docs/DESIGN_SPEC.md`](docs/DESIGN_SPEC.md) | Product spec (platform-neutral): decisions, scope, threat model, screens, engines, open questions |
-| [`docs/ANDROID_PLAN.md`](docs/ANDROID_PLAN.md) | Android design and implementation |
-| [`docs/IOS_PLAN.md`](docs/IOS_PLAN.md) | iOS plan for full parity on the shared core |
-| [`docs/PARITY.md`](docs/PARITY.md) | Feature parity matrix (Android/iOS) and allowed platform differences |
+| [`docs/DESIGN_SPEC.md`](docs/DESIGN_SPEC.md) | Product spec (platform-neutral): scope, threat model, screens, engines |
+| [`docs/ANDROID_PLAN.md`](docs/ANDROID_PLAN.md) | Android architecture and design |
+| [`docs/IOS_PLAN.md`](docs/IOS_PLAN.md) | iOS design specification on the shared core |
+| [`docs/PARITY.md`](docs/PARITY.md) | Features per platform (Android/iOS) and allowed platform differences |
 | [`docs/screens/`](docs/screens/README.md) | Reference screenshots of every area |
 | [`docs/export/FORMAT.md`](docs/export/FORMAT.md) | `.cyclus` backup format (cross-platform), schema, test vectors |
 | [`prototype/`](prototype/) | Clickable HTML prototype: visual and copy reference, string source, golden-vector source |

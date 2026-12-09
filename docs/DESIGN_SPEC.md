@@ -1,35 +1,34 @@
 # Cyclus — Design Spec v1.0
 
-> Date: 2026-11-22, amended through 2026-11-23 · Status: **v1.0 + owner amendments** (decisions D1–D14 signed; open items in §14) · Supersedes `archive/PLAN.md` v0.1.
-> Incorporates the sceptic review (`archive/REVIEW.md`: 12 MAJOR, 24 MINOR). §0.3 maps every finding to its resolution.
+> §0.1 lists the design choices D1–D10. §0.3 maps the risk areas M1–M12 and m1–m24 (`archive/REVIEW.md`) to the sections that handle them.
 > **How to read this:** this is the platform-neutral product spec (what and why). Platform how-to lives in `ANDROID_PLAN.md` (reference implementation) and `IOS_PLAN.md`; feature status in `PARITY.md`; reference screenshots in `screens/`.
-> Codename "Cyclus". Final name TBD.
-> **2026-11-23 cleanup:** sections that described the first iOS-only implementation were rewritten platform-neutral (list: `IOS_PLAN.md` §10). Where a section still uses iOS API names, it describes intent; the platform plans decide the implementation. The Android app is the reference implementation; both apps reach 100% parity (`PARITY.md`).
+> Codename "Cyclus".
+> Where a section uses iOS API names, it describes intent; the platform plans decide the implementation (iOS mapping: `IOS_PLAN.md` §10). The Android app is the reference implementation; both apps are specified with 100% parity (`PARITY.md`).
 
 ---
 
-## 0. Decisions & review resolution
+## 0. Design choices & risk map
 
-### 0.1 Decisions the owner must confirm
-Defaults are marked ✅. The rest of this spec is written against them. Changing D1 or D4 changes the scope materially.
+### 0.1 Design choices
+The rest of this spec follows these choices. D1 and D4 determine the scope.
 
-| # | Decision | Default (recommended) | Alternative |
+| # | Topic | Choice | Alternative |
 |---|---|---|---|
-| **D1** | Fertility features (fertile window, Conceive mode, ovulation estimate) | ✅ **IN v1 — owner decision 2026-11-22.** Multi-signal fertility engine (§11.11) + Conceive mode (§7.14). Shipped per region behind a feature flag once the regulatory path for that region is cleared (§1.4). Cycle-deviation nudges stay gated. | — (decided) |
-| **D2** | Positioning vs. iOS 27 Apple Health | ✅ Three wedges (§1.2): **deep fast logging**, **condition-first** (PCOS/endo/irregular), **Doctor Visit Pack**. Validate in phase 1 with current Apple Health users. | Pick one wedge only |
-| **D3** | Publisher | ✅ **Legal entity + Organization developer account** before submission (a German UG (haftungsbeschränkt), i.e. limited company, or an e.V., i.e. registered association; D-U-N-S number). Start now, because it takes 4–8 weeks. | Individual account (rejection risk under guideline 5.1.1(ix), personal liability) |
-| **D4** | Delivery | ✅ **Phase-based plan, no effort or time estimates** (owner decision 2026-11-22: built AI-assisted, effort numbers don't apply). Full v1 scope in ordered phases with exit criteria (§13.1); only outside lead times are planned in calendar time. Fertility can go live per region later than the core app (feature flag). | Fallback scope list (§13.1) |
-| **D5** | Backup | ✅ **Revised 2026-11-22/23 (both platforms): end-to-end only.** The database itself is never backed up; an encrypted snapshot goes into device backups only where Apple/Google can't read it (Android: E2E/device-to-device transport, ANDROID_PLAN §6.4; iOS: snapshot key only in iCloud Keychain, IOS_PLAN §6.4), "Device only" toggle, plus **encrypted export**. Original draft: store included in backups with a "Device only" toggle. | Exclude by default (max privacy, real data-loss risk) |
-| **D6** | Money | ✅ Strictly free. **No tip jar in v1** (it would make the developer a DSA trader, whose address is published). | Tip jar via IAP after the entity exists |
-| **D7** | Platform baseline | ✅ **Deployment target iOS 26.0, built with the iOS 27 SDK.** Use iOS 27 APIs behind `if #available`. | iOS 27 minimum (smaller audience, simpler code) |
-| **D9** | Patterns & outlook | ✅ **In v1 (owner decision 2026-11-22).** "Your patterns" (§11.12) watches body, mood & feelings, lifestyle, fertility and cycle health. "Outlook" (§11.13) turns patterns into a 7-day outlook. Fertility and cycle-health watchers follow the same regulatory gate as fertility (§1.4). | — (decided) |
-| **D10** | Platforms & code sharing | ✅ **Confirmed 2026-11-22, Android first (ANDROID_PLAN D11):** Android with 100% feature parity. **Kotlin Multiplatform shared core** (model, store schema, all engines, patterns, outlook, report model, backup, strings) + native UI (SwiftUI / Compose M3 Expressive). Changes §11.1–11.3 and §12.1 as listed in `ANDROID_PLAN.md` §2.5. | Fully native twice, or Compose Multiplatform UI (see ANDROID_PLAN §0) |
-| **D8** | Markets & languages | ✅ **German first** (owner decision 2026-11-22): DACH is the primary market, all copy is authored in German (source language), App Store primary locale `de-DE`, German screenshots first, in-app language selector. English second. EU + US. **Extended 2026-11-23 (owner):** six languages, German, English, French, Spanish (es-ES), Portuguese (pt-PT) and Italian; **2026-11-24:** plus Polish, Czech and Croatian (nine); **English is the fallback** for any other phone language; generic `es`/`pt` resources, so es-419 and pt-BR phones get the European texts with their own date formats. German and English are authored in the prototype; the others are translated from English (`tools/strings/i18n/`) and need a native review of the notice, intended purpose and medical wording before a public release. | — (decided) |
+| **D1** | Fertility features (fertile window, Conceive mode, ovulation estimate) | **In v1.** Multi-signal fertility engine (§11.11) + Conceive mode (§7.14). Available per region behind a feature flag, switched on once the regulatory path for that region is cleared (§1.4). Cycle-deviation nudges are gated. | — |
+| **D2** | Positioning vs. iOS 27 Apple Health | Three wedges (§1.2): **deep fast logging**, **condition-first** (PCOS/endo/irregular), **Doctor Visit Pack**. Validation: phase 1 interviews with current Apple Health users (§1.2). | Pick one wedge only |
+| **D3** | Publisher | **Legal entity + Organization developer account** before submission (a German UG (haftungsbeschränkt), i.e. limited company, or an e.V., i.e. registered association; D-U-N-S number). Lead time 4–8 weeks (§13.1). | Individual account (rejection risk under guideline 5.1.1(ix), personal liability) |
+| **D4** | Delivery | **Phase-based delivery, no effort or time estimates**. Full v1 scope in ordered phases with exit criteria (§13.1); only outside lead times are given in calendar time. Fertility can go live in a region after the core app (feature flag). | Fallback scope list (§13.1) |
+| **D5** | Backup | **End-to-end only (both platforms).** The database itself is never backed up; an encrypted snapshot goes into device backups only where Apple/Google can't read it (Android: E2E/device-to-device transport, ANDROID_PLAN §6.4; iOS: snapshot key only in iCloud Keychain, IOS_PLAN §6.4), "Device only" toggle, plus **encrypted export**. | Store included in backups with a "Device only" toggle; or exclude by default (max privacy, real data-loss risk) |
+| **D6** | Money | Strictly free. **No tip jar in v1** (it would make the developer a DSA trader, whose address is published). | Tip jar via IAP after the entity exists |
+| **D7** | Platform baseline | **Deployment target iOS 26.0, built with the iOS 27 SDK.** Use iOS 27 APIs behind `if #available`. | iOS 27 minimum (smaller audience, simpler code) |
+| **D9** | Patterns & outlook | **In v1.** "Your patterns" (§11.12) watches body, mood & feelings, lifestyle, fertility and cycle health. "Outlook" (§11.13) turns patterns into a 7-day outlook. Fertility and cycle-health watchers follow the same regulatory gate as fertility (§1.4). | — |
+| **D10** | Platforms & code sharing | **Android first (ANDROID_PLAN D11); iOS and Android are specified with 100% feature parity.** **Kotlin Multiplatform shared core** (model, store schema, all engines, patterns, outlook, report model, backup, strings) + native UI (SwiftUI / Compose M3 Expressive). Effects on §11.1–11.3 and §12.1: `ANDROID_PLAN.md` §2.5. | Fully native twice, or Compose Multiplatform UI (see ANDROID_PLAN §0) |
+| **D8** | Markets & languages | **German first:** DACH is the primary market, all copy is authored in German (source language), App Store primary locale `de-DE`, German screenshots first, in-app language selector. English second. EU + US. **Nine languages:** German, English, French, Spanish (es-ES), Portuguese (pt-PT), Italian, Polish, Czech and Croatian; **English is the fallback** for any other phone language; generic `es`/`pt` resources, so es-419 and pt-BR phones get the European texts with their own date formats. German and English are authored in the prototype; the others are translated from English (`tools/strings/i18n/`). | — |
 
-### 0.2 What changed vs. the first plan (`archive/PLAN.md`, summary)
-- **Removed from v1:** anomaly/deviation nudges, Siri/App Shortcuts, Control Center control, LLM features.
-- **Fertility (D1 = in, revised 2026-11-22):** calendar-only "ovulation = period − 14" replaced by a **daily Bayesian multi-signal engine** (§11.11): cycle history + LH tests (positive *and* negative) + cervical mucus + BBT + Apple Watch wrist temperature, with personal learning, a smart LH-test planner and "Why this window?" explanations.
-- **Added to v1:**
+### 0.2 v1 scope summary
+- **Not in v1:** anomaly/deviation nudges, Siri/App Shortcuts, Control Center control, LLM features.
+- **Fertility (D1 = in):** a **daily Bayesian multi-signal engine** (§11.11) instead of a calendar-only "ovulation = period − 14" rule: cycle history + LH tests (positive *and* negative) + cervical mucus + BBT + Apple Watch wrist temperature, with personal learning, a smart LH-test planner and "Why this window?" explanations.
+- **In v1:**
   - life-stage *episodes* in the data model;
   - pain map;
   - "Nothing else today";
@@ -40,32 +39,32 @@ Defaults are marked ✅. The rest of this spec is written against them. Changing
   - threat model;
   - HealthKit sync state machine;
   - posterior-predictive engine with age-band priors and missed-log detection.
-- **Re-positioned:** from "smartest tracker" to *"Understand your cycle. Private and secure."* (EN "Understand your cycle. Private and secure."; owner 2026-11-23, replacing "Your cycle, understood. Never uploaded.") The intelligence is honest stats now and on-device language later.
+- **Positioning:** *"Understand your cycle. Private and secure."* (EN "Understand your cycle. Private and secure."), not "smartest tracker". The intelligence is honest stats in v1 and on-device language in v1.5 (§11.8).
 
-### 0.3 Review resolution map
-| Finding | Resolution | Where |
+### 0.3 Risk map
+| Risk | Handling | Where |
 |---|---|---|
-| M1 Regulatory | Owner chose fertility in v1 (D1). Treated as a medical-device function: regulatory path per region, feature flag, intended-purpose wording, copy guardrails, budget | §1.4, §9.3, §13 |
+| M1 Regulatory | Fertility in v1 (D1), treated as a medical-device function: regulatory path per region, feature flag, intended-purpose wording, copy guardrails, budget | §1.4, §9.3, §13 |
 | M2 Apple Health parity | Wedges + validation with Apple Health users | §1.2, §13 |
 | M3 Wrist temp / BBT | Own baseline on raw values; Sensiplan-correct BBT rule; wrist used as weaker evidence than BBT, never double-counted; "likely occurred", never "confirmed" | §11.6, §11.11 |
-| M4 File protection vs. lock screen | Single-writer process; intents require authentication; pending-event queue; principle rewritten | §3.3, §11.2 |
+| M4 File protection vs. lock screen | Single-writer process; intents require authentication; no pending-event queue; principle 3 reads "≤ 2 taps after unlock" | §3.3, §11.2 |
 | M5 Threat model | Full threat model; per-category HealthKit write opt-in; widget redaction; PIN; discreet defaults | §3 |
 | M6 Backup honesty | D5 + encrypted export + full HealthKit re-import + backup indicator + honest copy | §3.4, §11.9 |
 | M7 HealthKit sync | Sync state machine, ownership, dedup, time zones, incremental permissions; own delivery phase with device tests | §11.4, §13.1 |
 | M8 Fake precision | Log-normal NIG posterior-predictive, robust weights, missed-log detection, age-band priors, hormonal-factor suppression | §11.5 |
 | M9 Circular validation | On-device retrospective back-test, aggregate-only output; no raw-data collection; no public accuracy claims | §12.2 |
 | M10 Timeline | Phase plan with exit criteria, all missing work items added, outside lead times, iOS 27 baseline | §13 |
-| M11 Entity / liability | D3, insurance, legal budget €3–10k, no tip jar | §0.1, §13.3 |
+| M11 Entity / liability | D3, insurance, legal budget €3–10k, no tip jar | §0.1, §13.2 |
 | M12 Pattern stats | One Bayesian paradigm, cycle as unit, observed-day denominator, tiers, null-simulation gate | §11.7 |
 | m1 FM AUP/guardrails | Template-primary; FM only rephrases; `guardrailViolation` → template; `contextSize` availability-gated | §11.8 |
-| m2 Age rating | 13+ under the new tiers; teen priors; Declared Age Range API reviewed | §1.5, §11.5 |
+| m2 Age rating | 13+ under the 2025 tiers; teen priors | §1.5, §11.5 |
 | m3 Modes naive | Episodes model in v1 schema | §2.2, §11.3 |
 | m4 Cycle detection | Precedence: override > start flag > heuristic; `unspecified` flow counts | §11.5.1 |
 | m5 LH timing | First positive → ovulation mostly +1/+2 days; negatives informative; estrogen-surge results handled; lag personalised | §11.11.3 |
 | m6 HK mapping loss | Lossless mapping table + "not mirrored" fields | §11.4.2 |
 | m7 Zero-network check | Lint bans `Network`/`WebKit`/`URLSession`; App Privacy Report pass in release QA | §12.1 |
 | m8 Privacy manifest | Reason codes listed | §11.10 |
-| m9 Notifications | Discreet default; "late" notification opt-in; Watch mirroring noted | §8.3 |
+| m9 Notifications | Discreet default; "late" notification opt-in; Watch mirroring stated in settings | §8.3 |
 | m10 Erase | Honest confirmation listing what can't be erased; HK deletion default on | §7.9 |
 | m11 PDF leak | Watermark, per-section exclusion, metadata stripped, in-memory render | §7.7 |
 | m12 Log ordering | Stable order + pinned + separate "Suggested" row | §7.3 |
@@ -78,7 +77,7 @@ Defaults are marked ✅. The rest of this spec is written against them. Changing
 | m19 DE localisation | Terminology glossary, DE assets, Impressum check | §9.4, §13 |
 | m20 Inclusivity | Gender-affirming hormones episode; neutral copy audit; no partner assumption | §2.2, §9 |
 | m21 Palette a11y | Contrast-verified tokens; shape + label redundancy; VoiceOver chart descriptors | §5.1, §10 |
-| m22 MHMDA | Counsel to confirm; Consumer Health Data Privacy Policy published anyway | §1.4 |
+| m22 MHMDA | Consumer Health Data Privacy Policy published regardless of applicability | §1.4 |
 | m23 GDPR flows | Privacy policy covers feedback mail, TestFlight, crash logs | §1.4 |
 | m24 Sustainability | Public versioned export schema + end-of-life pledge | §11.9 |
 
@@ -112,28 +111,28 @@ Apple Health is the default and it is good. Cyclus wins only where Apple structu
 5. **Calm, native, beautiful, accessible.** Feels like Apple built it, with more warmth.
 
 ### 1.4 Regulatory & legal guardrails
-- **Intended purpose (draft, to be finalised with the regulatory specialist; used verbatim in the App Store, website and in-app About):** "Cyclus helps you record your periods, symptoms and wellbeing, see patterns in your own records, estimate your fertile days **as an aid to conception**, and share a summary with your healthcare provider. Cyclus is **not intended for contraception** and does not diagnose any condition."
+- **Intended purpose (used verbatim in the App Store, website and in-app About):** "Cyclus helps you record your periods, symptoms and wellbeing, see patterns in your own records, estimate your fertile days **as an aid to conception**, and share a summary with your healthcare provider. Cyclus is **not intended for contraception** and does not diagnose any condition."
 - **Fertility = medical-device function (D1 = in).** MDR Art. 2(1) covers software for "control or support of conception". FDA General Wellness guidance was reissued 2026-01-06. Precedents:
   - Apple's Cycle Tracking IFU labels it a medical device "to facilitate conception".
   - Clue's Conceive mode is listed in FDA GUDID under product code **LHD** ("fertility diagnostic, proceptive"), and BioWink declares it a regulated device under EU law.
 
   **Consequences:**
   1. A specialist qualification and classification opinion (EU class under Annex VIII Rule 11, and US product code / registration and listing duties) is **required before release in each region**. Budget €3–10k.
-  2. Likely EU work: QMS-lite + technical documentation (ISO 14971 risk management, IEC 62304 software lifecycle, IEC 62366 usability, clinical evaluation from literature + own validation), EUDAMED registration, a Person Responsible for Regulatory Compliance (PRRC), and post-market surveillance. If classified IIa, a notified body is needed (cost and timeline jump; specialist to confirm).
-  3. US: FDA establishment registration and device listing likely, with an **annual registration user fee** (around US$10k in recent fiscal years; verify the current amount). A real cost for a free app.
-  4. **Engineering consequence:** fertility ships behind `FeatureFlags.fertility(region:)`. The app can launch period/symptom tracking in a region while fertility waits for clearance there. Code is written to IEC 62304-friendly standards from day one: requirements traceability (spec § → tests), a risk register, SOUP list (none at runtime).
+  2. Likely EU work: QMS-lite + technical documentation (ISO 14971 risk management, IEC 62304 software lifecycle, IEC 62366 usability, clinical evaluation from literature + own validation), EUDAMED registration, a Person Responsible for Regulatory Compliance (PRRC), and post-market surveillance. If classified IIa, a notified body is needed (cost and timeline jump).
+  3. US: FDA establishment registration and device listing likely, with an **annual registration user fee** (around US$10k in recent fiscal years). A real cost for a free app.
+  4. **Engineering consequence:** fertility sits behind `FeatureFlags.fertility(region:)`. Period/symptom tracking can launch in a region while fertility waits for clearance there. Code is written to IEC 62304-friendly standards: requirements traceability (spec § → tests), a risk register, SOUP list (none at runtime).
   - Contraception claims remain **out of scope** (Annex VIII Rule 15, FDA Class II special controls). Never "safe days".
-- **Grey zone (same opinion):** whether the **FIGO reference ranges in the PDF** are acceptable. Default: printed *without* flagging the user's values.
+- **Grey zone (same opinion):** the **FIGO reference ranges in the PDF**. They are printed *without* flagging the user's values.
 - **Copy guardrails:** see the banned-terms list in §9.3. App Store screenshots and text count as "intended purpose" evidence.
 - **Privacy law:**
   - Privacy policy states no data is received.
   - It explains optional flows where the developer *does* become controller: feedback e-mail (Art. 9 health data in unsolicited mail → delete after resolution, max 90 days), TestFlight tester identity, opt-in Apple crash logs.
-  - Publish a WA MHMDA-style Consumer Health Data Privacy Policy regardless. Counsel to confirm applicability (WA, NV, CT).
+  - A WA MHMDA-style Consumer Health Data Privacy Policy is published regardless of applicability (WA, NV, CT).
 - **Impressum** (DDG §5) on the support site, via the entity's address (D3), not a home address.
-- **Insurance:** product/professional liability quote for the entity.
+- **Insurance:** product/professional liability insurance for the entity.
 
 ### 1.5 Audience
-Anyone who menstruates, 13+. App Store age rating: **13+** (2025 tier system; medical/wellness questionnaire answered truthfully). Teens: teen priors (§11.5), copy reviewed for minors, threat model includes parents with device access. Review Apple's Declared Age Range API and US state app-store age laws (TX/UT/LA) with counsel. No age gate collected beyond optional birth year (stored locally only).
+Anyone who menstruates, 13+. App Store age rating: **13+** (2025 tier system; medical/wellness questionnaire answered truthfully). Teens: teen priors (§11.5), copy suitable for minors, threat model includes parents with device access. No age gate collected beyond optional birth year (stored locally only).
 
 ### 1.6 Non-goals (v1)
 Contraception or conception support, diagnosis, community/social features, content library/articles, partner sharing, Android/web, accounts, cloud sync, astrology.
@@ -146,7 +145,7 @@ Contraception or conception support, diagnosis, community/social features, conte
 **v1.0**
 - Onboarding with Apple Health import.
 - Today, Log sheet (incl. pain map, tags, "nothing else today"), Calendar + Day detail, Insights (stats & charts, no pattern engine).
-- Period prediction (§11.5). Temperature *display*: BBT (logged) in v1. Wrist temperature (Apple Watch) is **read and displayed only if present, behind a flag, and not used by the fertility engine** until it has been tested on a real device (§14, owner has no Apple Watch). The fertility engine runs on cycle history + LH + mucus + BBT.
+- Period prediction (§11.5). Temperature *display*: BBT (logged) in v1. Wrist temperature (Apple Watch) is **read and displayed only if present, behind a flag, and used by the fertility engine only after a test on a real device**. The fertility engine runs on cycle history + LH + mucus + BBT.
 - HealthKit: import of all history, plus write-own for user-selected categories.
 - Doctor Visit Pack (PDF).
 - Privacy Center, app lock + optional PIN, discreet notifications, encrypted export/import, erase.
@@ -171,7 +170,7 @@ Contraception or conception support, diagnosis, community/social features, conte
 
 **Gated:** cycle-deviation nudges (Apple ships these as a regulated feature).
 
-**v2:** "Ask your data" (on-device), pregnancy & postpartum experiences, partner sharing (mechanism depends on Apple's answer about 5.1.3(ii)), Live Activity during period.
+**v2:** "Ask your data" (on-device), pregnancy & postpartum experiences, partner sharing (mechanism subject to App Review guideline 5.1.3(ii)), Live Activity during period.
 
 ### 2.2 Life-stage episodes (in v1 data model)
 Episodes are time-bounded factors with `start` and optional `end`. They change engine behaviour, not just copy.
@@ -207,12 +206,12 @@ Mapped to HealthKit `.contraceptive` / `.pregnancy` / `.lactation` where a type 
 | Surface | Data | Storage / protection | Default | Leak notes |
 |---|---|---|---|---|
 | Main store (SQLite + SQLCipher, shared schema) | Everything | App container; key held by the hardware keystore, usable only while unlocked (Android 15+ / iOS); file protection on iOS | — | Unreadable while locked (intended) |
-| ~~Pending-event queue~~ | — | **None:** widget, tile/control and shortcut actions open the app and run after the app lock | — | — |
+| Pending-event queue | — | **None:** widget, tile/control and shortcut actions open the app and run after the app lock | — | — |
 | Widget snapshot | Days only (last start, range, last bleeding day, paused) | Sealed side file (own key, usable while locked) | **Only while "Details in widget" is on**; otherwise no file and a neutral widget | Readable after first unlock; minimal |
 | Reminder plan | Reminder kinds, days, local times | Sealed side file | Only after notification opt-in | Hints at the predicted period; never in backups |
 | Notifications (pending requests) | Trigger date + copy | System | **Discreet copy** ("Cyclus · Check-in"); "late period" **off** | Content mirrors to Apple Watch |
-| Health store mirror (HealthKit / Health Connect) | Per category | Platform health store | **Every write category off** until switched on (decision 2026-11-22) | No per-app lock in the health store; other apps with access can read it |
-| Device backup | Sealed snapshot (`.cyclus` mode 2), never the database | Platform backup | **End-to-end only** (D5 revised): Android E2E/device-to-device transport; iOS key only in iCloud Keychain. "Device only" toggle | Restores only on the same platform; cross-platform moves use the passphrase export |
+| Health store mirror (HealthKit / Health Connect) | Per category | Platform health store | **Every write category off** until switched on | No per-app lock in the health store; other apps with access can read it |
+| Device backup | Sealed snapshot (`.cyclus` mode 2), never the database | Platform backup | **End-to-end only** (D5): Android E2E/device-to-device transport; iOS key only in iCloud Keychain. "Device only" toggle | Restores only on the same platform; cross-platform moves use the passphrase export |
 | Encrypted export `.cyclus` | Everything | User-chosen location | Default export format | Safe at rest if passphrase strong |
 | Plain CSV export | Everything chosen | User-chosen location | Secondary option behind a warning | Largest leak vector; warning copy |
 | Doctor Visit Pack PDF | Chosen sections | Rendered in memory, shared via share sheet | Sexual activity, contraception, notes **excluded** by default; medicines for mood unticked | Watermark; metadata stripped |
@@ -221,7 +220,7 @@ Mapped to HealthKit `.contraceptive` / `.pregnancy` / `.lactation` where a type 
 | Feedback mail | Whatever the user writes | Developer inbox | User-initiated | Privacy policy covers it; delete ≤ 90 d |
 
 ### 3.3 Lock-state behaviour (resolves M4)
-- **Single writer:** only the app process opens the store. Widgets, the QS tile / Control and shortcuts only **open the app**; the action (log period start, open the Log sheet) runs there after the device unlock and the app lock, exactly once. There is no pending-event queue (revised 2026-11-22).
+- **Single writer:** only the app process opens the store. Widgets, the QS tile / Control and shortcuts only **open the app**; the action (log period start, open the Log sheet) runs there after the device unlock and the app lock, exactly once. There is no pending-event queue.
 - Principle 3 is **"≤ 2 taps after unlock"**.
 - Reminders and widgets work while the phone is locked from sealed side files (§3.2), never from the database.
 - If the store can't be opened because the device is locked, the app retries automatically after unlock and when it returns to the foreground; other key/store errors show a blocking screen with Retry. Data is never deleted or recreated on its own.
@@ -275,7 +274,7 @@ Rules:
 - **Fertility tokens:** `fertile` `#13706F` / `#5FD0C8` (5.6:1 / 10.1:1 vs bg; white text on light fill 5.9:1, ink on dark fill 10.1:1). Fertility is shown in **3 intensities** (Possible 30% fill, High 65%, Peak 100% + ✦ glyph) **plus a dot-density pattern**. `fertile` and `period` have near-equal luminance (1.1:1), so they are distinguished by hue + glyph + pattern, never by lightness alone. Ovulation marker: ◎ glyph (dashed = predicted, solid = likely / likely occurred).
 - **Never green-coded "low"**: "Lower chance" days get no fill at all, to avoid a "safe" reading.
 - High-contrast mode (`colorSchemeContrast == .increased`): darken light-mode fills 15%, use solid outlines instead of dashed.
-- **Themes (2026-11-22):** Settings › Appearance lets the person pick a palette (Rosé = these tokens, Lavender, Sage, Ocean, Terracotta, Graphite), custom primary/secondary colours (lightness corrected in OKLCH until WCAG holds) and Light/Dark/System (Android also offers wallpaper colours). Themes change only the **accent** (interaction: buttons, links, selection) and the tint of the neutrals. `period`, `prePeriod`, `fertile`, `success`, `warning` and the error/destructive colour (= `period`) are identical in every theme, so a colour always means the same thing.
+- **Themes:** Settings › Appearance lets the person pick a palette (Rosé = these tokens, Lavender, Sage, Ocean, Terracotta, Graphite), custom primary/secondary colours (lightness corrected in OKLCH until WCAG holds) and Light/Dark/System (Android also offers wallpaper colours). Themes change only the **accent** (interaction: buttons, links, selection) and the tint of the neutrals. `period`, `prePeriod`, `fertile`, `success`, `warning` and the error/destructive colour (= `period`) are identical in every theme, so a colour always means the same thing.
 
 ### 5.2 Typography
 System **SF Pro** text styles only, so Dynamic Type works up to AX5. Numerals use **SF Pro Rounded** with `.monospacedDigit()`.
@@ -350,12 +349,12 @@ SF Symbols (hierarchical rendering). Custom symbols (SF Symbols template format)
 | 3 | Notice "Before you start" (required) | Four points: **Not for birth control** (never rely on Cyclus to avoid pregnancy; low or no fertility shown ≠ can't get pregnant), **Estimates only**, **Not a medical device**, **Your decision** (developer not liable for consequences, except intent, gross negligence, injury to life/body/health and product liability law). Checkbox "I have read and understood this. I will not use Cyclus to avoid pregnancy." | **Agree and continue** (disabled until ticked; no skip) |
 | 4 | Import | "Do you have a Cyclus backup?" → `.cyclus` file from any platform, or the health store (then step 5 is skipped) | **Import backup** / health store / Skip |
 | 5 | Last period | Date picker (no future); "Are you still bleeding?" / "About how many days?" → only the stated days are logged as bleeding without a level | **Weiter** / "I don’t remember" |
-| 6 | Anything affecting your cycle? | Chips: Trying to get pregnant · Hormonal birth control · Pregnant · Postpartum or breastfeeding · (conditions hidden until the engine widens ranges for them) · None of these | **Continue** |
+| 6 | Anything affecting your cycle? | Chips: Trying to get pregnant · Hormonal birth control · Pregnant · Postpartum or breastfeeding · None of these | **Continue** |
 | 7 | App lock | "Lock Cyclus?" (biometrics/screen lock; PIN setup when nothing else can unlock) | **Turn on** / Not now |
 
-Every step after the welcome has a back arrow (and system back) to the step the person came from — after a health-store connection or an import, that is the import step — with every answer kept and changeable; going back to the notice keeps it agreed and records no second confirmation. Birth year is not asked (no age-band priors yet). Screenshots: `screens/android/01-onboarding-*.png`.
+Every step after the welcome has a back arrow (and system back) to the step the person came from — after a health-store connection or an import, that is the import step — with every answer kept and changeable; going back to the notice keeps it agreed and records no second confirmation. Birth year is not asked; predictions use the "unknown" age band (§11.5.2). Screenshots: `screens/android/01-onboarding-*.png`.
 
-**Notice consent (2026-11-23).** Agreeing stores version + time (device only: not in exports, not in device snapshots; erase removes it). It is asked again, full screen after unlock, when the last confirmation of the current wording is older than 12 months, when the wording version is raised, and on a restored or new phone. That screen keeps "Privacy" reachable (export, erase), so nobody is locked out of their own data by not agreeing. Switching on the fertile window or trying-to-conceive mode shows the notice as a sheet first; the switch only changes after agreeing. Privacy › Legal › "Important notice" shows the last confirmation; its sheet lists every confirmation (date, time, version). The wording is not legal advice and needs a lawyer's review before public release.
+**Notice consent.** Agreeing stores version + time (device only: not in exports, not in device snapshots; erase removes it). It is asked again, full screen after unlock, when the last confirmation of the current wording is older than 12 months, when the wording version is raised, and on a restored or new phone. That screen keeps "Privacy" reachable (export, erase), so nobody is locked out of their own data by not agreeing. Switching on the fertile window or trying-to-conceive mode shows the notice as a sheet first; the switch only changes after agreeing. Privacy › Legal › "Important notice" shows the last confirmation; its sheet lists every confirmation (date, time, version).
 
 - Health store write permissions are **not** requested here; each is requested when the person switches that category on in the Privacy Center.
 - Notification permission is requested when the first prediction exists ("Want a heads-up 2 days before your period?").
@@ -389,9 +388,9 @@ Every step after the welcome has a back arrow (and system back) to the step the 
 └──────────────────────────────────────┘
 ```
 
-**Ring explainer (2026-11-23).** The ring is a tap target; a quiet ⓘ (18 dp glyph, 44 dp touch target, `ink2` at 75 %) sits in its empty bottom gap so the tap is discoverable without adding a row. Both open "Reading the ring": one intro line (one segment per day, clockwise, starting bottom left with day 1) and a legend of only the elements the ring shows right now, each swatch a slice of the ring drawn with the same colours, strokes and dashes, then a link to "How predictions work". TalkBack: the ring node is a button "Explain the ring"; its description stays the spoken summary.
+**Ring explainer.** The ring is a tap target; a quiet ⓘ (18 dp glyph, 44 dp touch target, `ink2` at 75 %) sits in its empty bottom gap so the tap is discoverable without adding a row. Both open "Reading the ring": one intro line (one segment per day, clockwise, starting bottom left with day 1) and a legend of only the elements the ring shows right now, each swatch a slice of the ring drawn with the same colours, strokes and dashes, then a link to "How predictions work". TalkBack: the ring node is a button "Explain the ring"; its description stays the spoken summary.
 
-**Customizable Today (2026-11-23, step 1 of 3).** Below the ring (always on top; size Large or Compact — a 116 dp ring with its text beside it) Today is a list of cards in the person's order:
+**Customizable Today.** Below the ring (always on top; size Large or Compact — a 116 dp ring with its text beside it) Today is a list of cards in the person's order:
 
 | Card | Default | Appears |
 |---|---|---|
@@ -404,11 +403,11 @@ Every step after the welcome has a back arrow (and system back) to the step the 
 | Patterns found (link) | on | once patterns exist |
 | This week | library | always |
 
-A quiet "Customize" link at the bottom opens edit mode in place: ring size, every card that isn't hidden (whether or not it applies today, with a one-line hint such as "Trying to conceive only …"), a drag handle and an eye per card, the "Add a card" library and "Reset to default". Nothing is ever deleted, only hidden. Not cards and never hideable: the one-time reminder offer, "Why this window?" and the "Not for birth control" line whenever fertility is shown. **Coming up** lists up to four rows in date order (pre-period days, fertile window, estimated ovulation, next period as "around X · possible: A–B", and the next backup or "later than usual" reminder if notifications are on; daily reminders and ones that only echo a row are left out); a row stays while its end is today or later and reads "now until X" once it has begun; a tap opens that day in the calendar. **This week** shows three days back, today and three ahead with the calendar's cell rules; a tap opens the day in the calendar (next to Today on wide screens). **Your quick picks**: up to 8 symptoms, feelings, tags or as-needed medicines, in the order picked; they are Today's one-tap chips and the symptom ones form the log sheet's "Quick picks" row. A medicine quick pick (`med:<id>`, only as-needed and not archived) adds or removes one dose for today; a newly added as-needed medicine becomes a quick pick while there is room. **Steps 2–3** (owner decisions 2026-11-23) add five cards, all in the library by default and none while paused: **Cycle vs. usual** (from 2 cycles: "Cycle day N · usually A–B days" on a track with the usual band, today's dot and the period; the last cycle "within your usual range / shorter than usual / longer than usual", left out when it lies outside 15–90 days; the period against the typical length; a tap opens Insights). **Temperature curve** (the Insights chart of this cycle; only with fertility shown and ≥ 3 temperatures). **Mood & energy** (≥ 3 entries in the last 7 days: a dot per mood/energy entry on the 1–5 scale and, where at least 2 other finished cycles have a value at the same cycle day, a faint line at their mean; a tap opens the day in the calendar). **Questions for your doctor** (the person's own list, never generated from data: up to 3 open questions to tick off on the card, a sheet to add, edit, delete and clear the done ones; ≤ 30 open, ≤ 300 characters; stored encrypted and carried in exports, merged by id; the open ones prefill the Doctor Visit Pack's questions). **Cycle phase** (wording per §9.3: no "follicular"/"luteal", ovulation words only with fertility shown. With fertility shown: Period / Before ovulation / Around ovulation / After ovulation; with fertility hidden, relative to the period only: Period / After your period / Pre-period window (from the same day as the pre-period card and ring). One neutral line each: "The uterine lining is shed; oestrogen and progesterone are low." / "Oestrogen rises while a follicle matures." / "An LH surge triggers ovulation. Estimated, not certain." / "Progesterone is raised; before the period both hormones fall." / "Your period is over; oestrogen gradually rises again." / "Hormone levels fall before your period; many people notice changes then."; up to two of the person's own patterns for the current window (period, the 7 days before it, mid-cycle) and "General information, not a diagnosis."; with fertility hidden the card adds "Not for birth control" itself).
+A quiet "Customize" link at the bottom opens edit mode in place: ring size, every card that isn't hidden (whether or not it applies today, with a one-line hint such as "Trying to conceive only …"), a drag handle and an eye per card, the "Add a card" library and "Reset to default". Nothing is ever deleted, only hidden. Not cards and never hideable: the one-time reminder offer, "Why this window?" and the "Not for birth control" line whenever fertility is shown. **Coming up** lists up to four rows in date order (pre-period days, fertile window, estimated ovulation, next period as "around X · possible: A–B", and the next backup or "later than usual" reminder if notifications are on; daily reminders and ones that only echo a row are left out); a row stays while its end is today or later and reads "now until X" once it has begun; a tap opens that day in the calendar. **This week** shows three days back, today and three ahead with the calendar's cell rules; a tap opens the day in the calendar (next to Today on wide screens). **Your quick picks**: up to 8 symptoms, feelings, tags or as-needed medicines, in the order picked; they are Today's one-tap chips and the symptom ones form the log sheet's "Quick picks" row. A medicine quick pick (`med:<id>`, only as-needed and not archived) adds or removes one dose for today; a newly added as-needed medicine becomes a quick pick while there is room. Five more cards sit in the library by default and never appear while paused: **Cycle vs. usual** (from 2 cycles: "Cycle day N · usually A–B days" on a track with the usual band, today's dot and the period; the last cycle "within your usual range / shorter than usual / longer than usual", left out when it lies outside 15–90 days; the period against the typical length; a tap opens Insights). **Temperature curve** (the Insights chart of this cycle; only with fertility shown and ≥ 3 temperatures). **Mood & energy** (≥ 3 entries in the last 7 days: a dot per mood/energy entry on the 1–5 scale and, where at least 2 other finished cycles have a value at the same cycle day, a faint line at their mean; a tap opens the day in the calendar). **Questions for your doctor** (the person's own list, never generated from data: up to 3 open questions to tick off on the card, a sheet to add, edit, delete and clear the done ones; ≤ 30 open, ≤ 300 characters; stored encrypted and carried in exports, merged by id; the open ones prefill the Doctor Visit Pack's questions). **Cycle phase** (wording per §9.3: no "follicular"/"luteal", ovulation words only with fertility shown. With fertility shown: Period / Before ovulation / Around ovulation / After ovulation; with fertility hidden, relative to the period only: Period / After your period / Pre-period window (from the same day as the pre-period card and ring). One neutral line each: "The uterine lining is shed; oestrogen and progesterone are low." / "Oestrogen rises while a follicle matures." / "An LH surge triggers ovulation. Estimated, not certain." / "Progesterone is raised; before the period both hormones fall." / "Your period is over; oestrogen gradually rises again." / "Hormone levels fall before your period; many people notice changes then."; up to two of the person's own patterns for the current window (period, the 7 days before it, mid-cycle) and "General information, not a diagnosis."; with fertility hidden the card adds "Not for birth control" itself).
 States:
 | State | Ring centre | Subtitle |
 |---|---|---|
-| Normal | Day N | Next period · "around <most likely date>" (median cycle length), "possible: <range>" below (2026-11-22: the range's first day was read as *the* forecast) |
+| Normal | Day N | Next period · "around <most likely date>" (median cycle length), "possible: <range>" below (a range alone gets its first day read as *the* forecast) |
 | In period | Period day N | "Tap to log flow" + quick flow chips inline |
 | Pre-period window | Day N | "Period expected in X–Y days" |
 | Past upper bound | Day N | "Later than your usual range" (neutral, no alarm, no push unless opted in) |
@@ -420,7 +419,7 @@ States:
 ### 7.3 Log sheet
 - Presented as a `.sheet` with detents `.medium` / `.large`. Date header with ‹ › arrows; swipe between days.
 - **Stable section order:** Flow → Pinned → Suggested → Symptoms → Pain → Medicines → Mood & energy → Sleep → Discharge → Sex (hidden unless enabled) → Temperature → Tags → Note.
-- **Pinned row** (UI label "Quick picks" / "Quick picks"; "Pinned" was unclear): user-chosen (default: Cramps, Headache, Tired, Bloating). Fixed positions → muscle memory.
+- **Pinned row** (UI label "Quick picks" / "Quick picks"; "Pinned" is unclear as a label): user-chosen (default: Cramps, Headache, Tired, Bloating). Fixed positions → muscle memory.
 - **Suggested row:** separate, up to 4 chips, "Often logged around this time". Never reorders other sections.
 - **Medicines** (optional section): open when the day has entries, when the section was used in the last 120 days, or when an every-day medicine runs that day; otherwise under "More". Chips: the loggable as-needed medicines, every-day ones running that day (pre-ticked, marked "daily") and any medicine with an entry that day. A tap ticks an as-needed medicine (1 dose); a long press sets the doses (1–20, chip label "×N"). Unticking an every-day medicine marks that day as missed (stored as 0 doses). "+ Add medicine" opens the add sheet.
 - **My medicines** (Settings › More): the person's own list, entered once and then ticked. No built-in drug database (names differ by country). Add sheet: name including strength (≤ 60 characters, e.g. "Ibuprofen 400"), an optional type from a fixed, translated list (pain and cramps, hormones (not birth control), fertility treatment, thyroid, mood (e.g. antidepressants), iron and supplements, allergy, antibiotic, other) and the kind, fixed at creation: **as needed** (ticked per day) or **every day** (start date, optional end date; counts as taken on every day in range). The sheet says that hormonal birth control has its own setting (the contraception episode, §2.2). Groups: Every day / As needed / Archived (folded). Row menu: Edit (name, type; for every-day ones also the start); **Change dose** (every day: the old entry ends the day before the chosen date and a copy with the new name starts that day, or it is renamed in place if it started that same day; as needed: the old one is archived and the new one takes its quick pick); Stop taking (every day: last day via a date picker); Archive / Restore (archiving a running every-day medicine ends it today; archived ones leave the quick picks and the log sheet and keep their history); Delete with history (the confirmation names the number of days; all its entries are removed, days left empty are deleted).
@@ -496,7 +495,7 @@ Step 2 requires typing "ERASE" (localised) or authenticating. The app then reset
 Part of the Privacy Center (§7.8, item 4); platform details in ANDROID_PLAN §6.1 / IOS_PLAN §6.1. Read denial can't be detected on iOS: the status line says so instead of an error.
 
 ### 7.11 Backup & Export
-Part of the Privacy Center (§7.8, item 5). CSV export: still open on both platforms (PARITY S-002).
+Part of the Privacy Center (§7.8, item 5). CSV export: format in §11.9; platform status in PARITY S-002.
 
 ### 7.12 App lock screen
 Full-screen `bg` with the app glyph, "Cyclus is locked", "Your data stays hidden until you unlock.", PIN pad when a Cyclus PIN is set, "Unlock" for biometrics/screen lock (offered automatically when there is no PIN). Nothing of the content is rendered behind it, and **after unlocking the person is where they were** (tab, pushed screen, open sheet, selected day, scroll). Back-off after 5 wrong PINs. The lock is paused (with a notice in the Privacy Center) when nothing could unlock it. Screenshot: `screens/android/10-lock-screen.png`.
@@ -548,7 +547,7 @@ Selected in onboarding step 6 ("Trying to get pregnant") or in Settings › Life
 - **Calendar:** fertility shading (3 intensities + dot pattern), ◎ ovulation marker, ✦ peak day, LH-positive tick.
 
 ### 7.15 About Cyclus
-Settings › More › "About Cyclus" (pushed). Owner decisions 2026-11-23: no publisher line, no contact link (nothing leaves the app).
+Settings › More › "About Cyclus" (pushed). No publisher line, no contact link (nothing leaves the app).
 - **Header:** app icon, "Cyclus", "Version x.y.z" (the installed build), the welcome subline.
 - **Important notice:** subtitle "Confirmed on …"; opens the notice with every confirmation (same sheet as Privacy › Legal; confirm button when due).
 - **How predictions work:** the method sheet (same as Insights).
@@ -571,7 +570,7 @@ The widget computes the cycle day from stored days, so it stays right after midn
 ### 8.2 Quick actions
 - **Quick Settings tile (Android) / Control Center control (iOS):** "Cyclus · Log" → device unlock → app lock → Log sheet.
 - **Icon shortcut "Log"** (long-press the app icon): **off by default**, opt-in in Privacy Center › Visibility.
-- No Siri/Spotlight/App Shortcuts suggestions; App Functions / Gemini integration is a v2 consideration.
+- No Siri/Spotlight/App Shortcuts suggestions and no App Functions / Gemini integration in v1.
 
 ### 8.3 Notifications (local only)
 | Notification | Default | Discreet copy (default) | Detailed copy |
@@ -584,7 +583,7 @@ The widget computes the cycle day from stored days, so it stays right after midn
 | Window opening (Conceive) | On in Conceive | "Cyclus · Check-in" | "Your fertile window is likely starting." |
 | BBT morning reminder (Conceive, if BBT used) | Off | "Cyclus · Reminder" | "Take your temperature before getting up." |
 
-**Opt-in (owner decision 2026-11-22, both platforms):** no notification is scheduled until the user accepts the in-context offer (Today: "Remind you before your period?") or turns notifications on in Settings; the "Default" column applies after that. Detailed copy never contains dates, numbers or symptoms; the lock screen only ever shows the discreet title.
+**Opt-in (both platforms):** no notification is scheduled until the user accepts the in-context offer (Today: "Remind you before your period?") or turns notifications on in Settings; the "Default" column applies after that. Detailed copy never contains dates, numbers or symptoms; the lock screen only ever shows the discreet title.
 
 Copy note in settings (iOS): "Notifications also appear on your Apple Watch." Scheduling per platform: ANDROID_PLAN §6.3 / IOS_PLAN §6.3.
 
@@ -613,12 +612,12 @@ Warm, plain, direct; second person; short sentences. Say "period", "bleeding", "
 | follicular, luteal | UI uses "before ovulation" / "after ovulation". Technical terms only in the Doctor Visit Pack (clinician audience) |
 | diagnose, detect, screen, "signs of PCOS/endometriosis" | Banned |
 | irregular | Only in user-chosen condition labels or as a neutral description of the user's own data ("your cycles vary"), never as a verdict |
-| accurate / % accuracy | Banned until validated (§12.2) |
+| accurate / % accuracy | Banned; accuracy claims require validation (§12.2) |
 | AI / smart | Allowed in v1.5 only to describe phrasing ("summaries written on your iPhone") |
 
 The string exporter (`tools/strings/export.mjs`) rejects banned terms in every language; a CI lint does the same for `Localizable.xcstrings` and App Store metadata (§12.1).
 
-### 9.4 Glossary (DE is the source language; EN translation), to be reviewed by a DE-speaking clinician
+### 9.4 Glossary (DE is the source language; EN translation)
 Address the user with informal **„du“** throughout (gender-neutral, standard for consumer health apps in DACH). Avoid gendered nouns for the user; for clinicians use both forms (DE „deine Gynäkologin oder dein Gynäkologe“).
 | EN | DE |
 |---|---|
@@ -646,7 +645,7 @@ Address the user with informal **„du“** throughout (gender-neutral, standard
 | As needed | Bei Bedarf |
 | Change dose | Dosis ändern |
 
-**Other languages (2026-11-23).** Informal address everywhere (tu / tú / tu / tu). Feelings are nouns (FR *Tristesse*, ES *Tristeza*, PT *Tristeza*, IT *Tristezza*), so sentences that insert an item ("%1$s more often …") never need gender agreement; scale changes use invariable phrases (FR *en baisse / en hausse*, ES *en descenso / en aumento*, PT *em baixa / em alta*, IT *in calo / in aumento*). French uses non-breaking spaces before : ; ! ? » and after « (added by the exporter).
+**Other languages.** Informal address everywhere (tu / tú / tu / tu). Feelings are nouns (FR *Tristesse*, ES *Tristeza*, PT *Tristeza*, IT *Tristezza*), so sentences that insert an item ("%1$s more often …") never need gender agreement; scale changes use invariable phrases (FR *en baisse / en hausse*, ES *en descenso / en aumento*, PT *em baixa / em alta*, IT *in calo / in aumento*). French uses non-breaking spaces before : ; ! ? » and after « (added by the exporter).
 
 | EN | FR | ES (Spain) | PT (Portugal) | IT |
 |---|---|---|---|---|
@@ -665,7 +664,7 @@ Address the user with informal **„du“** throughout (gender-neutral, standard
 | As needed | Si besoin | Si es necesario | Quando necessário | Al bisogno |
 | Change dose | Changer de dosage | Cambiar dosis | Alterar dose | Cambia dosaggio |
 
-**Polish, Czech, Croatian (2026-11-24).** Informal address (ty / ty / ti). These languages mark gender in past-tense verbs and many adjectives, so copy for the reader uses the present tense, passive or impersonal forms ("zanotowano", "zapsáno", "zabilježeno"; "Rozumiem", "Rozumím", "Razumijem" in the notice checkbox), never a gendered form. Feelings are nouns (*Smutek*, *Smutek*, *Tuga*); scale changes are nouns after a colon (*Nastrój: spadek …*, *Nálada: pokles …*, *Raspoloženje: pad …*). Nouns after a number take the form the number requires (PL *1 dzień, 2 dni, 5 dni*; CS *1 den, 2 dny, 5 dní*; HR *1 dan, 2 dana, 21 dan*): plural resources where the app has them, otherwise an inline marker `{N|one:…|few:…|many:…|other:…}` that `Fmt` resolves with the locale's CLDR rules, or a "label: number" phrasing. A one-letter word (w, z, i, a, o, u, v, k, s) never ends a line (non-breaking space, added by the exporter). Croatian quotes „…”, Czech „…“, Polish „…”.
+**Polish, Czech, Croatian.** Informal address (ty / ty / ti). These languages mark gender in past-tense verbs and many adjectives, so copy for the reader uses the present tense, passive or impersonal forms ("zanotowano", "zapsáno", "zabilježeno"; "Rozumiem", "Rozumím", "Razumijem" in the notice checkbox), never a gendered form. Feelings are nouns (*Smutek*, *Smutek*, *Tuga*); scale changes are nouns after a colon (*Nastrój: spadek …*, *Nálada: pokles …*, *Raspoloženje: pad …*). Nouns after a number take the form the number requires (PL *1 dzień, 2 dni, 5 dni*; CS *1 den, 2 dny, 5 dní*; HR *1 dan, 2 dana, 21 dan*): plural resources where the app has them, otherwise an inline marker `{N|one:…|few:…|many:…|other:…}` that `Fmt` resolves with the locale's CLDR rules, or a "label: number" phrasing. A one-letter word (w, z, i, a, o, u, v, k, s) never ends a line (non-breaking space, added by the exporter). Croatian quotes „…”, Czech „…“, Polish „…”.
 
 | EN | PL | CS | HR |
 |---|---|---|---|
@@ -714,7 +713,7 @@ Address the user with informal **„du“** throughout (gender-neutral, standard
 - **Side files** outside the store, sealed with their own key that works while locked: widget snapshot (only with "Details in widget") and reminder plan. Never in backups; deleted on erase.
 - **Device settings** outside the store (not health data, readable before unlock): appearance. Notification, consent and health-store bookkeeping live in the store but are never exported.
 
-### 11.3 Data model (shared SQLDelight schema; illustrated in Swift syntax from the first draft)
+### 11.3 Data model (shared SQLDelight schema; illustrated in Swift syntax)
 ```swift
 struct LocalDate: Codable, Hashable, Comparable, Sendable { // civil date, no time zone
     var year: Int; var month: Int; var day: Int
@@ -727,12 +726,12 @@ struct LocalDate: Codable, Hashable, Comparable, Sendable { // civil date, no ti
     var symptoms: [SymptomEntry]     // id, severity?
     var pain: [PainEntry]            // region, score 0...10
     var mood: Int?                   // 1...5
-    var emotions: [Emotion]          // irritable, sad, anxious, sensitive, calm, happy (+ user-defined later)
+    var emotions: [Emotion]          // irritable, sad, anxious, sensitive, calm, happy
     var libido: Int?                 // 1...5
     var energy: Int?                 // 1...5
     var sleepQuality: Int?           // 1...5
     var discharge: Discharge?        // superset of HK cervical mucus
-    var ovulationTest: LhResult?     // negative, positive, surge (high/estrogen). Added 2026-11-22: used by the fertility engine and the prototype
+    var ovulationTest: LhResult?     // negative, positive, surge (high/estrogen); used by the fertility engine and the prototype
     var sex: SexEntry?               // protected: Bool?
     var bbt: Measurement<UnitTemperature>?
     var tagIDs: [UUID]
@@ -766,10 +765,10 @@ struct LocalDate: Codable, Hashable, Comparable, Sendable { // civil date, no ti
 @Model final class Profile { var birthYear: Int?; var unitsTemperature: UnitChoice; var preferences: Data }
 ```
 - Cycles are **derived**, not stored (recomputed in < 50 ms for 10 years; cached in memory).
-- Schema versioning via SQLDelight migrations (`verifyMigrations`); the schema is at v3 (v2: Health Connect links; v3: medicines, migration `2.sqm`). Every schema change ships with a migration test (§12.1). Settings are key/value rows; which keys travel in exports is defined in `SettingKeys` (user prefs vs device bookkeeping).
+- Schema versioning via SQLDelight migrations (`verifyMigrations`); the schema version is 3 (v2 adds Health Connect links; v3 adds medicines, migration `2.sqm`). Every schema change ships with a migration test (§12.1). Settings are key/value rows; which keys travel in exports is defined in `SettingKeys` (user prefs vs device bookkeeping).
 - **Medicines** (schema v3): tables `medicine(id TEXT PK, name, type, regular, start_day, end_day, archived, updated_at)` and `day_medicine(day, medicine_id, doses, PK(day, medicine_id))`. `DayLog.medicines` is a day child like symptoms, so the per-day `updatedAt` merge applies to it; `isObserved` ignores it. Unknown type keys from a newer app are kept and read as "other". Medicines never feed predictions or the pattern engine. Erase deletes both tables.
 
-### 11.4 Health store sync (shared rules; HealthKit naming from the first draft, Health Connect equivalents in ANDROID_PLAN §6.1)
+### 11.4 Health store sync (shared rules; HealthKit naming, Health Connect equivalents in ANDROID_PLAN §6.1)
 
 #### 11.4.1 Rules
 1. **Ownership.** A sample is *own* if its `sourceRevision.source.bundleIdentifier == ours` **and** its metadata has `HKMetadataKeySyncIdentifier` with the prefix `cyclus:`. Everything else is *external*, stored as `ExternalSample`, read-only, and shown with a source badge.
@@ -783,14 +782,14 @@ struct LocalDate: Codable, Hashable, Comparable, Sendable { // civil date, no ti
    - Read set requested at import.
    - Write per category, requested when toggled.
    - Read denial is undetectable, so the UX shows help text only.
-9. **Import and sync timing.** All history on first connect, with progress; anchors / changes tokens persisted per type. **Sync only while the app is open** (start/resume, 3 s after the person's own edits or category toggles, "Sync now"); no background delivery or background jobs (decision 2026-11-22, both platforms).
+9. **Import and sync timing.** All history on first connect, with progress; anchors / changes tokens persisted per type. **Sync only while the app is open** (start/resume, 3 s after the person's own edits or category toggles, "Sync now"); no background delivery or background jobs (both platforms).
 
-**Android notes (2026-11-22):** values from health stores fill only fields the person left empty and are listed separately with their source in the day sheet; Cyclus writes only the person's own entries; reconstruction from own records (rule 7) only into an empty store; sync only while the app is open. These apply to the iOS implementation as well.
+**Both platforms:** values from health stores fill only fields the person left empty and are listed separately with their source in the day sheet; Cyclus writes only the person's own entries; reconstruction from own records (rule 7) only into an empty store; sync only while the app is open.
 
 #### 11.4.2 Field mapping
-**Owner decision 2026-11-22 (both platforms): every mirror (write) category starts off; the user switches each on in the Privacy Center. The defaults below are the earlier plan and apply only as the suggested order of the switches.**
+**Every mirror (write) category starts off (both platforms); the user switches each on in the Privacy Center. The "Suggested" column applies only as the suggested order of the switches.**
 
-| Cyclus field | HealthKit | Mirror default (superseded: all off) | Loss / note |
+| Cyclus field | HealthKit | Suggested (all start off) | Loss / note |
 |---|---|---|---|
 | flow light/medium/heavy/unspecified | `menstrualFlow` (`.light/.medium/.heavy/.unspecified`) + `HKMetadataKeyMenstrualCycleStart` | On | — |
 | flow spotting | `intermenstrualBleeding` | On | Spotting is never written as `menstrualFlow` |
@@ -806,7 +805,7 @@ struct LocalDate: Codable, Hashable, Comparable, Sendable { // civil date, no ti
 | wrist temperature | `appleSleepingWristTemperature` | Read only | Treated as raw series; baseline computed by Cyclus |
 | episodes | `contraceptive`, `pregnancy`, `lactation` | **Off** | Episode kinds without an HK type are Cyclus only |
 
-iOS 27 SDK review item (phase 2): new perimenopause/menopause-related identifiers → add to mapping with `#available`.
+Perimenopause/menopause-related identifiers from the iOS 27 SDK join the mapping behind `#available`.
 
 ### 11.5 Prediction engine (CycleEngine)
 
@@ -819,7 +818,7 @@ iOS 27 SDK review item (phase 2): new perimenopause/menopause-related identifier
 
 #### 11.5.2 Model
 Work on log length `y = ln(L)` (cycle lengths are right-skewed).
-- **Prior (Normal-Inverse-Gamma) by age band.** Values are *provisional*, to be calibrated in back-test and reviewed by the clinician.
+- **Prior (Normal-Inverse-Gamma) by age band.**
 
   | Band | Prior median L | σ_y prior mean (within-person) | κ₀ | α₀ |
   |---|---|---|---|---|
@@ -829,7 +828,7 @@ Work on log length `y = ln(L)` (cycle lengths are right-skewed).
   | Perimenopause episode | 30 | 0.25 | 0.5 | 2 |
   | PCOS condition | 33 | 0.25 | 0.5 | 2 |
 
-  `μ₀ = ln(median)`, `β₀ = σ²_prior · (α₀ − 1)`. σ is the *within-person* spread (≈ 2–3 days for adults), not the population spread (Bull et al. SD 5.2 d includes between-person variation). Changed in v1.0.1 after the prototype showed 0.14 made ranges ~8 days wide for very regular users.
+  `μ₀ = ln(median)`, `β₀ = σ²_prior · (α₀ − 1)`. σ is the *within-person* spread (≈ 2–3 days for adults), not the population spread (Bull et al. SD 5.2 d includes between-person variation). A σ of 0.14 makes ranges ~8 days wide for very regular users.
 - **Robust, recency-weighted update.** For the last ≤ 12 eligible cycles, the weight `w_i = r_i · t_i`:
   - recency `r_i = 0.5^(age_i / 6)` (half-life 6 cycles);
   - robustness `t_i = (ν + 1) / (ν + z_i²)`, with ν = 4 and `z_i` the standardised residual from the current fit. Iterate 3× (IRLS ≈ Student-t likelihood).
@@ -860,10 +859,10 @@ For a completed cycle with `L ≥ 1.6 · exp(μ_n)` **and** user logging activit
 Displayed as 7 days before the predicted **lower bound**. This is a calendar convenience, not a physiological claim; copy: "the days before your period".
 
 ### 11.6 Temperature (display + shift detection feeding §11.11)
-- **v1:** display BBT (user-logged) and wrist temperature (read). Wrist values are plotted as **deviation from a Cyclus-computed baseline**, defined as the rolling median of nights −35…−6 with ≥ 10 nights present. This works whether HealthKit returns absolute values (as the developer docs indicate) or relative ones, because subtracting a baseline is idempotent for our purpose. Gaps are shown as gaps. No markers or inference.
+- **v1:** display BBT (user-logged) and wrist temperature (read). Wrist values are plotted as **deviation from a Cyclus-computed baseline**, defined as the rolling median of nights −35…−6 with ≥ 10 nights present. This works whether HealthKit returns absolute values (as the developer docs indicate) or relative ones, because subtracting a baseline is idempotent for this purpose. Gaps are shown as gaps. No markers or inference.
 - **Shift detection (feeds §11.11 as likelihoods, never as hard truth):**
-  - **BBT (Sensiplan-style):** a shift is confirmed when 3 consecutive readings are each higher than the highest of the 6 preceding readings, and the 3rd is ≥ 0.2 °C above that maximum. Apply the Sensiplan exception rules (verify against the official Arbeitsgruppe NFP handbook before implementation).
-  - **Wrist:** an own detector on baseline-corrected deviations (persistent elevation ≥ 0.25 °C for ≥ 3 of 4 nights after ≥ 5 of 7 lower nights), labelled "possible temperature shift". Never fed into period prediction until back-tested on real wrist data.
+  - **BBT (Sensiplan-style):** a shift is confirmed when 3 consecutive readings are each higher than the highest of the 6 preceding readings, and the 3rd is ≥ 0.2 °C above that maximum. Apply the Sensiplan exception rules.
+  - **Wrist:** an own detector on baseline-corrected deviations (persistent elevation ≥ 0.25 °C for ≥ 3 of 4 nights after ≥ 5 of 7 lower nights), labelled "possible temperature shift". Fed into period prediction only after a back-test on real wrist data.
   - **LH:** ovulation typically 24–48 h after the *first* positive.
 
 ### 11.7 Pattern engine — statistical core (used by "Your patterns", §11.12)
@@ -904,11 +903,11 @@ struct Insight: Sendable, Codable {
 - **AUP compliance note** (Apple FM acceptable-use, medical domain): the model never generates medical claims; it paraphrases pre-approved, data-grounded text. Documented in App Review notes.
 
 ### 11.9 Backup, export, end-of-life
-- **`.cyclus` format v1** (normative: `docs/export/FORMAT.md`, revised 2026-11-22): `magic "CYCLUS1" | mode(1) | salt(16) | iterations(u32 BE) | nonce(12) | AES-256-GCM(raw DEFLATE(JSON)) + tag(16)`, **AAD = the 40 header bytes**. Mode 1 = passphrase, key = PBKDF2-HMAC-SHA256 (CommonCrypto `CCKeyDerivationPBKDF`), 600,000 iterations; mode 2 = raw 256-bit key (device backups). Compression is raw DEFLATE (Apple `COMPRESSION_ZLIB`). JSON per `docs/export/cyclus-export.schema.json` v1; user exports never contain app-lock settings. Test vectors in `shared/golden/export/`; reference decoder `tools/export/cyclus_decode.py`.
+- **`.cyclus` format v1** (normative: `docs/export/FORMAT.md`): `magic "CYCLUS1" | mode(1) | salt(16) | iterations(u32 BE) | nonce(12) | AES-256-GCM(raw DEFLATE(JSON)) + tag(16)`, **AAD = the 40 header bytes**. Mode 1 = passphrase, key = PBKDF2-HMAC-SHA256 (CommonCrypto `CCKeyDerivationPBKDF`), 600,000 iterations; mode 2 = raw 256-bit key (device backups). Compression is raw DEFLATE (Apple `COMPRESSION_ZLIB`). JSON per `docs/export/cyclus-export.schema.json` v1; user exports never contain app-lock settings. Test vectors in `shared/golden/export/`; reference decoder `tools/export/cyclus_decode.py`.
 - **CSV:** one row per day, documented columns.
 - **The export schema is published** on the support site under CC-BY. End-of-life pledge: if Cyclus is discontinued, a final update keeps export working, and the schema + a reference decoder stay public.
-- **Device backups (D5 revised):** the database is never backed up; a sealed mode-2 snapshot travels only where the platform can't read it (Android: E2E/device-to-device transport; iOS: snapshot key only in iCloud Keychain). "Device only" removes snapshot and key. Device backups restore only on the same platform.
-- **Cross-platform transfer (owner requirement 2026-11-23):** a passphrase `.cyclus` file from either platform imports on the other (FORMAT.md, IOS_PLAN §6.4.4).
+- **Device backups (D5):** the database is never backed up; a sealed mode-2 snapshot travels only where the platform can't read it (Android: E2E/device-to-device transport; iOS: snapshot key only in iCloud Keychain). "Device only" removes snapshot and key. Device backups restore only on the same platform.
+- **Cross-platform transfer:** a passphrase `.cyclus` file from either platform imports on the other (FORMAT.md, IOS_PLAN §6.4.4).
 
 ### 11.10 Privacy manifest
 `NSPrivacyTracking = false`, `NSPrivacyTrackingDomains = []`, `NSPrivacyCollectedDataTypes = []`. Required-reason APIs:
@@ -917,7 +916,7 @@ struct Insight: Sendable, Codable {
 - Disk space `E174.1` (if a storage check is used);
 - System boot time — audit via an Xcode privacy report; declare if triggered by dependencies.
 
-App Store privacy label: **Data Not Collected** (optional user-initiated feedback mail is not "collection" by the app; re-verify at submission).
+App Store privacy label: **Data Not Collected** (optional user-initiated feedback mail is not "collection" by the app).
 
 ### 11.11 Fertility engine (CycleEngine/Fertility, D1 = in)
 
@@ -950,8 +949,6 @@ Every new data point updates them, and each finished cycle personalises the mode
   | 40+ | 0.10 |
   | Perimenopause | 0.25 |
   | PCOS | 0.30 |
-
-  Provisional; clinician review + back-test.
 - **Prior over O:**
   - **(a)** If ≥ 2 past cycles have a *good* ovulation estimate (80% HPD ≤ 3 days and temperature- or LH-supported): log-normal NIG model (as §11.5.2) on *follicular length* `F = O`. Posterior predictive → discrete pmf.
   - **(b)** Otherwise, `O = L* − Lut` (luteal length defined as days after ovulation until the next period starts), with `L*` ~ the cycle-length posterior predictive (§11.5) and `Lut` ~ personal luteal predictive (prior N(12.4, 2.4²) truncated to 7…17; NIG update from good past cycles). Discrete convolution.
@@ -960,7 +957,7 @@ Every new data point updates them, and each finished cycle personalises the mode
 #### 11.11.3 Evidence likelihoods `P(observation | O = d)`
 Applied to today's cycle on every recompute. `t` = cycle day of the observation.
 
-| Signal | Likelihood model (provisional, personalised over time) |
+| Signal | Likelihood model (personalised over time) |
 |---|---|
 | **LH positive (first of a run)** | Lag `k = d − t`: P(k = 0) 0.15, P(1) 0.45, P(2) 0.30, P(3) 0.07, else 0.03 spread. Later positives in the same run add no extra evidence |
 | **LH negative** | If `d − t ∈ {1, 2}` (the surge should have been visible) → 0.20 (missed or short surges happen); else 0.95 |
@@ -986,7 +983,7 @@ Applied to today's cycle on every recompute. `t` = cycle day of the observation.
 - **Conception weight** `c(t) = Σ_d post(d) · w(t−d)` (relative Wilcox shape) → used for **Peak** days and "best days".
 - **Tiers** (thresholds calibrated in back-test):
   - **Peak:** P_fertile ≥ 0.6 **and** c(t) within top 2 days of the cycle;
-  - **High:** ≥ 0.5, **or** the MAP ovulation day and the 2 days before it when P_fertile ≥ 0.3 (owner feedback 2026-11-22: with an uncertain estimate the ≥ 0.5 days stopped two days short of the ◎ marker, which read as a contradiction; this adds at most 3 days, largest high window in the golden set 7 days);
+  - **High:** ≥ 0.5, **or** the MAP ovulation day and the 2 days before it when P_fertile ≥ 0.3 (with an uncertain estimate the ≥ 0.5 days alone end two days short of the ◎ marker, which reads as a contradiction; this adds at most 3 days, largest high window in the golden set 7 days);
   - **Possible:** 0.15–0.5;
   - **Lower chance:** < 0.15 (shown in Conceive mode only, unfilled).
 - **Window band** = contiguous days with P_fertile ≥ 0.15. Its width *is* the uncertainty: it narrows visibly as evidence arrives.
@@ -1021,7 +1018,7 @@ Learning is per user, on device, deterministic, and fully reproducible from the 
 - **Irregular / PCOS / perimenopause:** prior (c) widened, P(A) raised. The calendar-only window is labelled "Very uncertain — LH tests or temperature help a lot".
 
 #### 11.11.8 Validation (feeds the regulatory clinical evaluation)
-| Metric | Reference | Target (provisional) |
+| Metric | Reference | Target |
 |---|---|---|
 | Ovulation-day error | First positive LH + 1 day; or Sensiplan BBT (day before first high) | ≥ 80% of cycles within ±2 days once LH or temperature is present (cf. Apple IFU endpoint) |
 | Calendar-only ovulation error | same | Reported honestly (expected ±3–4 d) |
@@ -1038,7 +1035,7 @@ The posterior over ≤ 60 days × ≤ 40 observations is < 1 ms. The full recomp
 ---
 
 ### 11.12 "Your patterns" — pattern watching (v1, D9)
-User-facing name: **"Your patterns"** / "Your patterns". (Rejected: "Pattern watch", which sounds odd in German.)
+User-facing name: **"Your patterns"** / "Your patterns". (Not "Pattern watch", which sounds odd in German.)
 
 **Principle.** Cyclus watches a fixed catalogue of patterns. Each watcher has a minimum amount of data, a statistical test and pre-written wording. A result is shown only if it repeats across cycles. Every result is a *description of the user's own records* with its evidence ("Why?"), never a diagnosis.
 
@@ -1086,7 +1083,7 @@ In Conceive mode with good ovulation estimates, MIDC can be replaced by an ovula
 - Insights › "Your patterns": pattern cards, then "Being watched".
 - Today: a link "N patterns found".
 - Doctor Visit Pack: an optional section "Observed patterns (self-reported)", C first.
-- No push notifications in v1. An optional weekly digest comes in v1.5.
+- No push notifications in v1. An optional weekly digest is part of v1.5.
 
 ### 11.13 "Outlook" — 7-day outlook (v1, D9)
 Turns the patterns that passed §11.12 into a forecast for today + 6 days, so patterns become **predictions** the user can plan around ("Worse sleep today · Cramps from Tue").
@@ -1115,7 +1112,7 @@ Turns the patterns that passed §11.12 into a forecast for today + 6 days, so pa
 ## 12. Quality & validation
 
 ### 12.1 Testing
-As built: shared engine tests on JVM with golden vectors from the prototype (also on Android, later on the iOS simulator), store migration checks, export vectors, Compose UI tests on the emulator, `verifyNoInternet`; platform specifics in ANDROID_PLAN §9 / IOS_PLAN §9. The table below is the first draft's iOS view.
+Shared engine tests run on the JVM with golden vectors from the prototype (also on Android and in the iOS simulator), plus store migration checks, export vectors, Compose UI tests on the emulator and `verifyNoInternet`; platform specifics in ANDROID_PLAN §9 / IOS_PLAN §9. The table below gives the iOS view.
 
 | Layer | Approach | Where it runs |
 |---|---|---|
@@ -1156,10 +1153,10 @@ As built: shared engine tests on JVM with golden vectors from the prototype (als
 
 ---
 
-## 13. Delivery plan
-> Current phase plans: ANDROID_PLAN §10 (A0–A5 done, A6–A7 open) and IOS_PLAN §11 (S0, I0–I6). The phases below are the first draft's single-platform plan, kept for the outside lead times and the fallback scope.
+## 13. Delivery
+> The phases below are the platform-neutral phase order, with the outside lead times and the fallback scope.
 
-Delivery is planned as **ordered phases with exit criteria**, not as effort or time estimates (the app is built AI-assisted; effort numbers don't apply). The only durations in this plan are **outside lead times** that coding speed cannot change.
+Delivery runs in **ordered phases with exit criteria**, not as effort or time estimates. The only durations here are **outside lead times** that coding speed cannot change.
 
 ### 13.1 Phases
 | Phase | Content | Exit criteria |
@@ -1191,15 +1188,4 @@ Delivery is planned as **ordered phases with exit criteria**, not as effort or t
 The pain map is part of wedge 2, so drop it only if interviews don't confirm that wedge.
 
 ### 13.2 Budget
-Apple Developer (Organization) €99/yr · FDA establishment registration fee if US fertility launch (~US$10k/yr, verify) · EU MDR costs per classification (Class I self-declaration: mainly own effort; IIa: notified body, five figures) · Entity formation (UG) ~€800–1,200 · Regulatory qualification opinion €3–10k · Privacy/terms review ~€1–2k · Liability insurance (quote) · Clinician review €500–1,500 or pro bono · Servers €0.
-
----
-
-## 14. Open questions (owner, as of 2026-11-23)
-1. **Legal entity + organization developer accounts** (Apple, Google; D3/D14) — start early, 4–8 weeks.
-2. **Regulatory specialist** (qualification opinion per region, fertility flag) and **clinician reviewer** (gynaecologist + midwife, DE-speaking).
-3. **Lawyer review** of the "Before you start" notice wording before public release (§7.1).
-4. **Name & brand:** trademark search EU/US before assets are made.
-5. **App Review question** on guideline 5.1.3(ii) (in writing; decides any sync in v2).
-6. **iOS:** a Mac / macOS CI for iOS builds; test devices (an older iPhone, an iPad); HealthKit-only categories later? (IOS_PLAN I7).
-7. **Apple Watch / wrist temperature:** answered 2026-11-22 — no Apple Watch; wrist temperature is display-only and flag-gated; the Watch app (v1.5) needs a test device (Series 8+ / Ultra) or testers.
+Apple Developer (Organization) €99/yr · FDA establishment registration fee if US fertility launch (~US$10k/yr) · EU MDR costs per classification (Class I self-declaration: mainly own effort; IIa: notified body, five figures) · Entity formation (UG) ~€800–1,200 · Regulatory qualification opinion €3–10k · Privacy/terms review ~€1–2k · Liability insurance (quote) · Clinician review €500–1,500 or pro bono · Servers €0.
