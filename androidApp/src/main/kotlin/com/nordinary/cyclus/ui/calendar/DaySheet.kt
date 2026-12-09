@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nordinary.cyclus.R
+import androidx.compose.ui.res.stringResource
 import com.nordinary.cyclus.health.ExternalValue
 import com.nordinary.cyclus.health.HealthType
 import com.nordinary.cyclus.i18n.Fmt
@@ -63,9 +64,11 @@ fun DayDetail(
         }
         if (model.entries.isEmpty()) CyclusCard { Text(fmt.s("dsNothing"), fontSize = 14.sp, color = c.ink2) }
         else Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface)) {
+            val daily = stringResource(R.string.med_daily)
+            val missed = stringResource(R.string.med_missed)
             model.entries.forEachIndexed { i, e ->
                 if (i > 0) HorizontalDivider(color = c.line)
-                val (k, v) = row(e, fmt)
+                val (k, v) = row(e, fmt, daily, missed)
                 Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Text(k, fontSize = 13.sp, color = c.ink2)
                     Text(v, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = c.ink)
@@ -109,7 +112,7 @@ private fun externalValue(x: ExternalValue, fmt: Fmt): String? = when (x.type) {
     else -> null
 }
 
-private fun row(e: DayEntry, fmt: Fmt): Pair<String, String> = when (e) {
+private fun row(e: DayEntry, fmt: Fmt, daily: String, missed: String): Pair<String, String> = when (e) {
     is DayEntry.FlowEntry -> fmt.s("flowL") to fmt.item(e.flow.key).replace("­", "")
     is DayEntry.Symptoms -> fmt.s("symptoms") to e.keys.joinToString(", ") { fmt.item(it) }
     is DayEntry.Pain -> fmt.s("painL") to e.regions.joinToString(", ") { (r, v) -> "${fmt.item(r)} $v/10" }
@@ -119,5 +122,13 @@ private fun row(e: DayEntry, fmt: Fmt): Pair<String, String> = when (e) {
     is DayEntry.Lh -> fmt.s("lhTest") to fmt.s("lh_${e.result.key}")
     is DayEntry.Temperature -> fmt.s("tempL") to "${fmt.temp(e.celsius)} °C"
     is DayEntry.Tags -> fmt.s("tags") to e.keys.joinToString(", ") { fmt.item(it) }
+    is DayEntry.Medicines -> fmt.s("inc_meds") to e.items.joinToString(", ") { m ->
+        when {
+            m.missed -> "${m.name} · $missed"
+            m.doses == null -> "${m.name} · $daily"
+            (m.doses ?: 0) > 1 -> "${m.name} ×${m.doses}"
+            else -> m.name
+        }
+    }
     is DayEntry.Note -> fmt.s("note") to e.text
 }

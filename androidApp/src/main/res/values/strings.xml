@@ -308,4 +308,71 @@
     <string name="on_phone_s_open">Encrypted. The key lives in the hardware keystore and never leaves this device.</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_policy_s">Opens in your browser</string>
+    <string name="med_add">+ Add medicine</string>
+    <string name="med_daily">daily</string>
+    <string name="med_missed">missed</string>
+    <string name="med_set_doses">Set doses</string>
+    <string name="med_doses_title">How many doses?</string>
+    <string name="med_add_title">Add medicine</string>
+    <string name="med_edit_title">Edit medicine</string>
+    <string name="med_name">Name and strength</string>
+    <string name="med_name_ph">e.g. Ibuprofen 400</string>
+    <string name="med_type">What is it for?</string>
+    <string name="med_kind">How do you take it?</string>
+    <string name="med_kind_needed">As needed</string>
+    <string name="med_kind_regular">Every day</string>
+    <string name="med_start">Since</string>
+    <string name="med_contra_hint">Hormonal birth control has its own setting under Settings, so predictions can take it into account.</string>
+    <string name="med_save">Save</string>
+    <string name="med_screen_title">My medicines</string>
+    <string name="med_screen_sub">For your log and the Doctor Visit Pack</string>
+    <string name="med_empty">Add the medicines you take once. Then one tap in the log is enough.</string>
+    <string name="med_group_archived">Archived</string>
+    <string name="med_since">since %1$s</string>
+    <string name="med_change">Change dose</string>
+    <string name="med_change_body">The current one ends the day before, the new one starts on this day. Your history stays as it was.</string>
+    <string name="med_change_body_needed">The current one moves to Archived with its history; the new one is used from now on.</string>
+    <string name="med_from">From</string>
+    <string name="med_end">Stop taking</string>
+    <string name="med_end_title">Last day taken</string>
+    <string name="med_archive">Archive</string>
+    <string name="med_unarchive">Restore</string>
+    <string name="med_delete">Delete with history</string>
+    <string name="med_delete_title">Delete %1$s?</string>
+    <string name="med_this_cycle">This cycle: %1$s</string>
+    <string name="med_earlier">Earlier cycles: %1$s</string>
+    <string name="med_insights_note">Counts from your records. Cyclus doesn’t link medicines to symptoms or cycle changes.</string>
+    <string name="med_type_pain">Pain and cramps</string>
+    <string name="med_type_hormones">Hormones (not birth control)</string>
+    <string name="med_type_fertility">Fertility treatment</string>
+    <string name="med_type_thyroid">Thyroid</string>
+    <string name="med_type_mood">Mood (e.g. antidepressants)</string>
+    <string name="med_type_supplement">Iron and supplements</string>
+    <string name="med_type_antihistamine">Allergy</string>
+    <string name="med_type_antibiotic">Antibiotic</string>
+    <string name="med_type_other">Other</string>
+    <string name="rep_med_cycles">Days per cycle: %1$s</string>
+    <string name="rep_med_doses">doses: %1$s</string>
+    <string name="rep_med_private">Medicines for mood start unticked.</string>
+    <plurals name="med_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="med_doses">
+        <item quantity="one">%1$d dose</item>
+        <item quantity="other">%1$d doses</item>
+    </plurals>
+    <plurals name="med_days_range">
+        <item quantity="one">%1$d–%2$d day</item>
+        <item quantity="other">%1$d–%2$d days</item>
+    </plurals>
+    <plurals name="med_missed_days">
+        <item quantity="one">missed on %1$d day</item>
+        <item quantity="other">missed on %1$d days</item>
+    </plurals>
+    <plurals name="med_delete_days">
+        <item quantity="one">Removes it and its entries on %1$d day. This can’t be undone.</item>
+        <item quantity="other">Removes it and its entries on %1$d days. This can’t be undone.</item>
+    </plurals>
+    <string name="med_range" translatable="false">%1$s – %2$s</string>
 </resources>

@@ -368,6 +368,7 @@
     <string name="tx_inc_lengths">Duljina ciklusa i menstruacije</string>
     <string name="tx_inc_sym">Simptomi</string>
     <string name="tx_inc_pain">Bol</string>
+    <string name="tx_inc_meds">Lijekovi</string>
     <string name="tx_inc_mood">Raspoloženje i energija</string>
     <string name="tx_inc_temp">Temperatura</string>
     <string name="tx_inc_notes">Bilješke</string>

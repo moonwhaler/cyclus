@@ -71,7 +71,8 @@ data class Episode(val id: String, val kind: EpisodeKind, val start: Day, val en
 }
 
 /**
- * One day's log. Item keys (symptoms, emotions, tags, pain regions) are the stable keys of [Catalog].
+ * One day's log. Item keys (symptoms, emotions, tags, pain regions) are the stable keys of [Catalog]; medicine keys are
+ * [Medicine] ids.
  * Mirrors DESIGN_SPEC §11.3 and the prototype's log object.
  */
 data class DayLog(
@@ -83,6 +84,8 @@ data class DayLog(
     val pain: Map<String, Int> = emptyMap(),
     val emotions: Set<String> = emptySet(),
     val tags: Set<String> = emptySet(),
+    /** Medicine id → doses (see [Medicine]): as needed 1…20; for a regular medicine 0 marks a missed day. */
+    val medicines: Map<String, Int> = emptyMap(),
     val mood: Int? = null,
     val energy: Int? = null,
     val sleep: Int? = null,

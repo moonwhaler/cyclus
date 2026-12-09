@@ -4,7 +4,9 @@ import com.nordinary.cyclus.backup.CyclusFileException
 import com.nordinary.cyclus.backup.ExportEpisode
 import com.nordinary.cyclus.backup.ExportFile
 import com.nordinary.cyclus.backup.ExportLog
+import com.nordinary.cyclus.backup.ExportMedicine
 import com.nordinary.cyclus.backup.ExportOverride
+import com.nordinary.cyclus.core.Medicine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -39,5 +41,20 @@ class ImportValidationTest {
             ExportLog("2026-11-01", updatedAt = -5),
         )) assertFailsWith<CyclusFileException.Malformed>(bad.toString()) { decode(file(bad)) }
         assertFailsWith<CyclusFileException.Malformed> { decode(file(episodes = listOf(ExportEpisode("e", "hbc", "2026-02-01", "2026-01-01")))) }
+    }
+
+    @Test fun medicinesAreChecked() {
+        fun meds(vararg m: ExportMedicine) = ExportFile(exportedAt = "t", app = "test", medicines = m.toList())
+        // a type from a newer app is kept (it reads as "other"), not rejected
+        assertEquals("patch", decode(meds(ExportMedicine("m", "Estradiol", "patch"))).medicines.single().type)
+        assertEquals(mapOf("m" to 0), decode(file(ExportLog("2026-11-01", medicines = mapOf("m" to 0)))).logs.single().medicines)
+        for (bad in listOf(
+            ExportMedicine("", "X"), ExportMedicine("m", " "), ExportMedicine("m", "x".repeat(ExportFile.MAX_MEDICINE_NAME + 1)),
+            ExportMedicine("m", "X", regular = true), ExportMedicine("m", "X", regular = true, start = "2026-02-01", end = "2026-01-01"),
+            ExportMedicine("m", "X", start = "soon"), ExportMedicine("m", "X", updatedAt = -1),
+        )) assertFailsWith<CyclusFileException.Malformed>(bad.toString()) { decode(meds(bad)) }
+        for (bad in listOf(mapOf("m" to -1), mapOf("m" to Medicine.MAX_DOSES + 1), mapOf("" to 1))) {
+            assertFailsWith<CyclusFileException.Malformed>(bad.toString()) { decode(file(ExportLog("2026-11-01", medicines = bad))) }
+        }
     }
 }

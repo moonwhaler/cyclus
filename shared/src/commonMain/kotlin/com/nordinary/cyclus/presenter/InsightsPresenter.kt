@@ -3,12 +3,15 @@ package com.nordinary.cyclus.presenter
 import com.nordinary.cyclus.core.Day
 import com.nordinary.cyclus.core.DayLog
 import com.nordinary.cyclus.core.Js
+import com.nordinary.cyclus.core.Medicine
 import com.nordinary.cyclus.engine.CycleSnapshot
 import com.nordinary.cyclus.engine.EvidenceType
 import com.nordinary.cyclus.engine.Mode
 import com.nordinary.cyclus.engine.OvulationStatus
 import com.nordinary.cyclus.engine.Tier
 import com.nordinary.cyclus.insights.Area
+import com.nordinary.cyclus.insights.MedicineInsight
+import com.nordinary.cyclus.insights.MedicineStats
 import com.nordinary.cyclus.insights.Pattern
 import com.nordinary.cyclus.insights.PatternStatus
 import kotlin.math.max
@@ -17,7 +20,8 @@ data class CycleBar(val length: Int, val start: Day, val latest: Boolean)
 data class TempPoint(val cd: Int, val celsius: Double, val afterShift: Boolean)
 data class TemperatureChart(val points: List<TempPoint>, val shiftCd: Int?, val cover: Double?, val ovulationDay: Day?, val maxCd: Int)
 data class HeatMap(val symptoms: List<String>, val rel: List<Int>, val rates: List<List<Double>>)
-data class HistoryRow(val start: Day, val end: Day, val length: Int, val periodLength: Int)
+/** [medicines]: names of the regular medicines that ran during the cycle. */
+data class HistoryRow(val start: Day, val end: Day, val length: Int, val periodLength: Int, val medicines: List<String> = emptyList())
 
 /** „Deine Muster“ section (prototype `patternSection`). */
 data class PatternSection(val found: List<Pattern>, val watching: List<Pattern>, val hiddenCount: Int)
@@ -38,6 +42,7 @@ sealed interface InsightsUiState {
         val temperature: TemperatureChart?,
         val heat: HeatMap,
         val history: List<HistoryRow>,
+        val medicines: List<MedicineInsight> = emptyList(),
     ) : InsightsUiState
 }
 
@@ -45,7 +50,7 @@ object InsightsPresenter {
     val HEAT_SYMPTOMS = listOf("Cramps", "Headache", "Bloating", "Tired", "Breast tenderness", "Acne", "Back pain")
     val HEAT_REL = (-7..4).toList()
 
-    fun present(snap: CycleSnapshot, muted: Set<String>): InsightsUiState {
+    fun present(snap: CycleSnapshot, muted: Set<String>, medicines: List<Medicine> = emptyList()): InsightsUiState {
         val p = snap.prediction ?: return InsightsUiState.Empty
         if (p.used.isEmpty()) return InsightsUiState.Empty
         val starts = snap.starts
@@ -64,13 +69,14 @@ object InsightsPresenter {
 
         val history = starts.takeLast(7).dropLast(1).reversed().map { s ->
             val nx = starts[starts.indexOf(s) + 1]
-            HistoryRow(s, nx - 1, nx - s, data.periodDays(s).size)
+            HistoryRow(s, nx - 1, nx - s, data.periodDays(s).size, MedicineStats.regularIn(medicines, s, nx - 1))
         }
 
         return InsightsUiState.Ready(
             typLo = p.typLo, typHi = p.typHi, periodTypical = pmed, spread = spread, tier = p.tier, cyclesUsed = p.used.size,
             patterns = patternSection(snap, muted), bars = barModels, temperature = temperature,
             heat = HeatMap(HEAT_SYMPTOMS, HEAT_REL, rates), history = history,
+            medicines = MedicineStats.insights(medicines, starts, snap.today) { data.log(it) },
         )
     }
 

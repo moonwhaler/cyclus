@@ -1,9 +1,9 @@
 # Cyclus privacy policy
 
-Effective date: 27 November 2026 · [Deutsche Fassung](PRIVACY.de.md)
+Effective date: 10 December 2026 · [Deutsche Fassung](PRIVACY.de.md)
 
 This policy covers the Cyclus app for Android, the Cyclus website (moonwhaler.github.io/cyclus) and what happens when
-you contact the developer. An iOS version is planned. This policy will be updated before it is released.
+you contact the developer.
 
 ## The short version
 
@@ -30,6 +30,8 @@ protection officer.
 **What the app stores.** Only what you enter or import, for example:
 - period and bleeding days, spotting, symptoms, moods and notes;
 - sexual activity, contraception, basal body temperature, cervical mucus, ovulation and pregnancy tests;
+- medicines you add: the names you give them, what they are for, the days you take them or the start and end of a
+  daily medicine, doses and missed days;
 - life stages you choose, such as pregnancy, postpartum or perimenopause, and conditions such as PCOS;
 - your settings (goal, reminders, app lock).
 
@@ -79,8 +81,9 @@ it. We have no access to it.
 - **Backup file (`.cyclus`):** encrypted with a passphrase you choose and saved wherever you pick. If you save it to
   a cloud folder, that provider's terms apply.
 - **Doctor Visit Pack (PDF):** you choose which sections are included. Sexual activity, contraception and notes are left
-  out by default. You share it through Android's share menu with the app or person you pick. From then on, the
-  recipient's privacy rules apply.
+  out by default. Medicines are included by default, and you choose each medicine one by one; medicines for mood are
+  included only if you tick them. You share it through Android's share menu with the app or person you pick. From then
+  on, the recipient's privacy rules apply.
 
 ### 3.4 Notifications and widgets
 Reminders are scheduled on the phone, and no server is involved. By default their text is discreet (for example

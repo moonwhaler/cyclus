@@ -372,6 +372,7 @@ internal object TxRes {
         "inc_lengths" to R.string.tx_inc_lengths,
         "inc_sym" to R.string.tx_inc_sym,
         "inc_pain" to R.string.tx_inc_pain,
+        "inc_meds" to R.string.tx_inc_meds,
         "inc_mood" to R.string.tx_inc_mood,
         "inc_temp" to R.string.tx_inc_temp,
         "inc_notes" to R.string.tx_inc_notes,

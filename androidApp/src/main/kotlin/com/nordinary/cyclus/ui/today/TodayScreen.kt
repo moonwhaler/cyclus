@@ -38,6 +38,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.material3.TextButton
 import com.nordinary.cyclus.core.Day
+import com.nordinary.cyclus.core.Medicine
+import com.nordinary.cyclus.presenter.QuickPicks
+import androidx.compose.runtime.remember
 import com.nordinary.cyclus.presenter.TodayCard
 import com.nordinary.cyclus.presenter.TodayLayout
 import com.nordinary.cyclus.presenter.UpcomingItem
@@ -116,6 +119,8 @@ fun TodayContent(
     onLayout: (TodayLayout) -> Unit = {},
     quickPicks: List<String> = Catalog.PINNED,
     onQuickPicks: (List<String>) -> Unit = {},
+    /** Medicines that can be quick picks ([Medicines.pickable]). */
+    medicines: List<Medicine> = emptyList(),
     /** „Demnächst“ rows, the next reminder already merged in ([Upcoming.merge]). */
     upcoming: List<UpcomingItem> = state.upcoming,
     /** Week strip / Demnächst tap: show that day in the calendar. */
@@ -130,7 +135,8 @@ fun TodayContent(
     val c = Cyclus.colors
     var editing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var quickSheet by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    if (quickSheet) QuickPicksSheet(quickPicks, fmt, onQuickPicks) { quickSheet = false }
+    if (quickSheet) QuickPicksSheet(quickPicks, fmt, onQuickPicks, medicines) { quickSheet = false }
+    val names = remember(medicines) { medicines.associate { QuickPicks.medicineKey(it.id) to it.name } }
     // null = closed; true = opened to add (input focused)
     var questionSheet by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
     questionSheet?.let { add ->
@@ -227,7 +233,7 @@ fun TodayContent(
                         TodayCard.MOOD -> state.mood?.let { MoodCardView(it, fmt, onOpenDay) }
                         TodayCard.DOCTOR -> DoctorCardView(questions, fmt, questionOps.toggle) { add -> questionSheet = add }
                         TodayCard.PHASE -> state.phase?.let { PhaseCardView(it, fmt, onPatterns) }
-                        else -> TodayCardContent(card, state, fmt, upcoming, quickPicks, onOpenLog, onPatterns, onLh, onToggleQuick, onOpenDay, onMarkStart)
+                        else -> TodayCardContent(card, state, fmt, upcoming, quickPicks, names, onOpenLog, onPatterns, onLh, onToggleQuick, onOpenDay, onMarkStart)
                     }
                 }
             }
@@ -454,7 +460,7 @@ fun LinkRow(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, fi
 @Composable
 private fun TodayCardContent(
     card: TodayCard, state: TodayUiState, fmt: Fmt, upcoming: List<UpcomingItem>, quickPicks: List<String>,
-    onOpenLog: () -> Unit, onPatterns: () -> Unit, onLh: (LhResult) -> Unit, onToggleQuick: ((String) -> Unit)?,
+    medicineNames: Map<String, String>, onOpenLog: () -> Unit, onPatterns: () -> Unit, onLh: (LhResult) -> Unit, onToggleQuick: ((String) -> Unit)?,
     onOpenDay: (Day) -> Unit, onMarkStart: (Day) -> Unit,
 ) {
     val c = Cyclus.colors
@@ -471,8 +477,9 @@ private fun TodayCardContent(
                 FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val l = state.todaysLog
                     for (k in quickPicks) {
-                        val on = l != null && (k in l.symptoms || k in l.emotions || k in l.tags)
-                        CyclusChip(fmt.item(k), on, { onToggleQuick(k) })
+                        val med = QuickPicks.medicineId(k)
+                        val on = l != null && (k in l.symptoms || k in l.emotions || k in l.tags || (med != null && (l.medicines[med] ?: 0) >= 1))
+                        CyclusChip(medicineNames[k] ?: fmt.item(k), on, { onToggleQuick(k) })
                     }
                 }
             }

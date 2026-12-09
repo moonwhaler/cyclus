@@ -109,6 +109,7 @@ import com.nordinary.cyclus.ui.common.CyclusIcons
 import com.nordinary.cyclus.ui.insights.InsightsContent
 import com.nordinary.cyclus.ui.insights.PatternsScreen
 import com.nordinary.cyclus.ui.log.LogSheet
+import com.nordinary.cyclus.ui.medicines.MedicinesScreen
 import com.nordinary.cyclus.ui.privacy.NotificationsScreen
 import com.nordinary.cyclus.ui.privacy.PrivacyEntry
 import com.nordinary.cyclus.ui.report.ReportScreen
@@ -132,6 +133,7 @@ import kotlinx.serialization.Serializable
 @Serializable private data object PatternsKey : NavKey
 @Serializable private data object AboutKey : NavKey
 @Serializable private data object LicensesKey : NavKey
+@Serializable private data object MedicinesKey : NavKey
 
 private enum class Tab(val key: String) { TODAY("tabToday"), CALENDAR("tabCal"), INSIGHTS("tabIns") }
 private enum class Sheet { NONE, LOG, WHY, METHOD, NOTICE }
@@ -250,8 +252,22 @@ fun CyclusApp(vm: AppViewModel) {
                         onComingSoon = comingSoon, onPrivacy = { backStack.add(PrivacyKey) },
                         onNotifications = { backStack.add(NotifyKey) },
                         onAbout = { backStack.add(AboutKey) },
+                        onMedicines = { backStack.add(MedicinesKey) },
                         appearance = AppearanceStore.state.collectAsStateWithLifecycle().value,
                         onAppearance = { AppearanceStore.set(ctx, it) },
+                    )
+                }
+            }
+            entry<MedicinesKey> {
+                Centered {
+                    val m = model ?: return@Centered
+                    MedicinesScreen(
+                        medicines = m.medicines, today = m.snapshot.today, fmt = fmt,
+                        onBack = { backStack.removeLastOrNull() },
+                        onAdd = vm.medicine::add, onEdit = vm.medicine::edit, onChangeDose = vm.medicine::changeDose,
+                        onEnd = vm.medicine::end, onArchive = { vm.medicine.archive(it, m.snapshot.today) },
+                        onUnarchive = vm.medicine::unarchive, onDelete = vm.medicine::delete,
+                        historyDays = { vm.medicine.historyDays(it, m.snapshot.today) },
                     )
                 }
             }
@@ -331,6 +347,7 @@ fun CyclusApp(vm: AppViewModel) {
             onDayChange = { sheetDay = it },
             onUpdate = { t -> logChanged = true; shown = t(shown ?: stored); vm.updateLog(day, t) },
             used = remember(m.userLogs, m.snapshot.today, pinned) { LogGroup.used(m.userLogs, m.snapshot.today, pinned = pinned) },
+            medicines = m.medicines, onAddMedicine = vm.medicine::add,
             onDone = { sheet = Sheet.NONE; if (logChanged) vm.saved(); logChanged = false },
             onDismiss = { sheet = Sheet.NONE; if (logChanged) vm.saved(); logChanged = false },
             )
@@ -445,7 +462,7 @@ private fun MainScreen(
             val m = model ?: return@Scaffold
             val dayDetail: @Composable (Int) -> Unit = { day ->
                 DayDetail(
-                    model = remember(m, day) { CalendarPresenter.daySheet(m.snapshot, day, m.userLogs[day]) }, fmt = fmt,
+                    model = remember(m, day) { CalendarPresenter.daySheet(m.snapshot, day, m.userLogs[day], m.medicines) }, fmt = fmt,
                     onEdit = { onOpenLog(day) }, onMarkStart = { vm.markStart(day) },
                     external = remember(m, day) { HealthMerge.dayDetail(day, m.userLogs[day], m.healthSamples) },
                 )
@@ -466,7 +483,8 @@ private fun MainScreen(
                     onReminderOffer = onReminderOffer,
                     onToggleQuick = vm::toggleQuickPick,
                     layout = remember(m.settings) { TodayLayout.from(m.settings) }, onLayout = vm::setTodayLayout,
-                    quickPicks = remember(m.settings) { QuickPicks.from(m.settings) }, onQuickPicks = vm::setQuickPicks,
+                    quickPicks = remember(m.settings, m.pickableIds) { QuickPicks.from(m.settings, m.pickableIds) }, onQuickPicks = vm::setQuickPicks,
+                    medicines = m.pickableMedicines,
                     upcoming = remember(m.today, m.settings) {
                         val reminder = Upcoming.nextReminder(m.snapshot, m.settings, kotlin.time.Clock.System.now(), kotlinx.datetime.TimeZone.currentSystemDefault())
                         Upcoming.merge(m.today.upcoming, reminder, m.snapshot.today)

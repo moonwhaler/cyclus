@@ -38,6 +38,8 @@ internet access at all. Available in English, German, French, Spanish, Portugues
   Reorder, hide and add cards to make it yours.
 - **Log in seconds:** period, symptoms, feelings, pain, mood and energy, temperature, tags and notes; up to 8 quick
   picks in one tap.
+- **Medicines:** your own list, taken as needed or every day; tick them in the log, see counts per cycle in Insights
+  and list them in the Doctor Visit Pack. Medicines never change predictions.
 - **Calendar and insights:** your cycle history, typical lengths, patterns found in your own records and a 7-day
   outlook.
 - **Trying to conceive:** an optional mode with an estimated fertile window and an LH test plan.

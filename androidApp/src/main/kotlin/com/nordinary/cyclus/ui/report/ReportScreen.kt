@@ -72,6 +72,11 @@ import com.nordinary.cyclus.CyclusApplication
 import com.nordinary.cyclus.R
 import com.nordinary.cyclus.i18n.Fmt
 import com.nordinary.cyclus.presenter.ReportSection
+import com.nordinary.cyclus.presenter.ReportPresenter
+import com.nordinary.cyclus.core.Medicine
+import com.nordinary.cyclus.ui.medicines.label
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import com.nordinary.cyclus.report.ReportFiles
 import com.nordinary.cyclus.ui.AppViewModel
 import com.nordinary.cyclus.ui.CyclusSnackbarHost
@@ -85,6 +90,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+/** One checkbox per medicine in the report's range, under the Medicines switch. */
+@Composable
+private fun MedicineChoices(meds: List<Medicine>, excluded: Set<String>, onChange: (String, Boolean) -> Unit) {
+    val c = Cyclus.colors
+    for (m in meds) {
+        val on = m.id !in excluded
+        Row(
+            Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { onChange(m.id, it) }.padding(start = 28.dp, end = 14.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(m.name, color = c.ink)
+                Text(stringResource(m.kind.label()), fontSize = 12.sp, color = c.ink2)
+            }
+            Checkbox(on, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = c.accent))
+        }
+    }
+    if (meds.any { it.kind.privateByDefault }) Text(stringResource(R.string.rep_med_private), Modifier.padding(start = 28.dp, end = 14.dp, bottom = 10.dp), fontSize = 12.sp, color = c.ink2)
+}
 
 /** Arztbericht builder (prototype `renderReport`) with a preview of the real PDF. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -102,6 +127,8 @@ fun ReportScreen(vm: AppViewModel, fmt: Fmt, snackbar: SnackbarHostState, onBack
     val working by vm.report.working.collectAsStateWithLifecycle()
     val pdfLocale by vm.report.locale.collectAsStateWithLifecycle()
     val o = options ?: return
+    val model by vm.model.collectAsStateWithLifecycle()
+    val meds = remember(model, o.cycles) { model?.let { ReportPresenter.medicinesInRange(it.snapshot, o, it.medicines) }.orEmpty() }
     val back = { vm.report.close(); onBack() }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -146,6 +173,9 @@ fun ReportScreen(vm: AppViewModel, fmt: Fmt, snackbar: SnackbarHostState, onBack
                                 if (sec.sensitive) Text(fmt.s("offDefault"), fontSize = 12.sp, color = c.ink2)
                             }
                             Switch(on, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = c.success))
+                        }
+                        if (sec == ReportSection.MEDS && on) MedicineChoices(meds, o.excludedMedicines) { id, keep ->
+                            vm.report.update { it.copy(excludedMedicines = if (keep) it.excludedMedicines - id else it.excludedMedicines + id) }
                         }
                     }
                 }

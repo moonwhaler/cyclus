@@ -1,10 +1,9 @@
 # Cyclus – Datenschutzerklärung
 
-Stand: 27. November 2026 · [English version](PRIVACY.md)
+Stand: 10. Dezember 2026 · [English version](PRIVACY.md)
 
 Diese Erklärung gilt für die Cyclus-App für Android, die Cyclus-Website (moonwhaler.github.io/cyclus) und für den
-Fall, dass du den Entwickler kontaktierst. Eine iOS-Version ist geplant. Vor ihrem Erscheinen wird diese Erklärung
-aktualisiert.
+Fall, dass du den Entwickler kontaktierst.
 
 ## Kurz gesagt
 
@@ -32,6 +31,8 @@ gesetzlich nicht vorgeschrieben.
 **Was die App speichert.** Nur, was du einträgst oder importierst, zum Beispiel:
 - Perioden- und Blutungstage, Schmierblutungen, Symptome, Stimmungen und Notizen;
 - sexuelle Aktivität, Verhütung, Basaltemperatur, Zervixschleim, Ovulations- und Schwangerschaftstests;
+- Medikamente, die du anlegst: die Namen, die du ihnen gibst, wofür sie sind, die Tage der Einnahme oder Beginn und
+  Ende eines täglichen Medikaments, Dosen und ausgelassene Tage;
 - Lebensphasen, die du auswählst, etwa Schwangerschaft, Wochenbett oder Perimenopause, und Erkrankungen wie PCOS;
 - deine Einstellungen (Ziel, Erinnerungen, App-Sperre).
 
@@ -81,9 +82,10 @@ Sicherung speichert Google in deinem Google-Konto, dafür gilt die
 ### 3.3 Exporte und Arztbericht
 - **Sicherungsdatei (`.cyclus`):** mit einem Passwort deiner Wahl verschlüsselt und dort gespeichert, wo du willst.
   Speicherst du sie in einem Cloud-Ordner, gelten die Bedingungen dieses Anbieters.
-- **Arztbericht (PDF):** Du wählst, welche Abschnitte enthalten sind. Sexuelle Aktivität, Verhütung und Notizen
-  sind ab Werk ausgeschlossen. Du teilst es über das Teilen-Menü von Android mit der App oder Person deiner Wahl. Ab
-  dann gelten die Datenschutzregeln der Empfängerin oder des Empfängers.
+- **Arztbericht (PDF):** Du wählst, welche Abschnitte enthalten sind. Sexuelle Aktivität, Verhütung und Notizen sind ab
+  Werk ausgeschlossen. Medikamente sind ab Werk enthalten, und du wählst jedes Medikament einzeln aus; Medikamente für
+  die Stimmung sind nur enthalten, wenn du sie ankreuzt. Du teilst es über das Teilen-Menü von Android mit der App oder
+  Person deiner Wahl. Ab dann gelten die Datenschutzregeln der Empfängerin oder des Empfängers.
 
 ### 3.4 Benachrichtigungen und Widgets
 Erinnerungen plant das Handy selbst, ohne Server. Ab Werk ist ihr Text unauffällig (etwa „Cyclus · Check-in“) und

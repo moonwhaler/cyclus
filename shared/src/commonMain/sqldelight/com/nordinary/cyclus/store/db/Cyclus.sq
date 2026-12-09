@@ -1,4 +1,4 @@
--- Cyclus store, schema v2 (DESIGN_SPEC §11.3, ANDROID_PLAN §2.4). Every change after v1 ships with a .sqm migration (1.sqm: Health Connect).
+-- Cyclus store, schema v3 (DESIGN_SPEC §11.3, ANDROID_PLAN §2.4). Every change after v1 ships with a .sqm migration (1.sqm: Health Connect, 2.sqm: medicines).
 -- Days are epoch days (civil date). Cycles are derived, never stored.
 
 CREATE TABLE day_log (
@@ -92,6 +92,25 @@ CREATE TABLE health_link (
     state TEXT NOT NULL                  -- ok | deleting (local delete not yet confirmed) | removed (deleted in Health Connect, awaiting review)
 );
 
+-- medicines (schema v3)
+CREATE TABLE medicine (
+    id TEXT NOT NULL PRIMARY KEY,   -- UUID
+    name TEXT NOT NULL,             -- as the person wrote it, strength included ("Ibuprofen 400")
+    type TEXT,                      -- pain | hormones | fertility | thyroid | mood | supplement | antihistamine | antibiotic | other; unknown values read as other
+    regular INTEGER NOT NULL DEFAULT 0, -- 1: taken every day from start_day to end_day; 0: as needed
+    start_day INTEGER,              -- regular only
+    end_day INTEGER,                -- regular only; null = ongoing
+    archived INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL     -- epoch millis; the newer one wins on merge import
+);
+
+CREATE TABLE day_medicine (
+    day INTEGER NOT NULL,
+    medicine_id TEXT NOT NULL,
+    doses INTEGER NOT NULL,         -- as needed: 1..20; regular: 0 = missed that day
+    PRIMARY KEY (day, medicine_id)
+);
+
 INSERT INTO tag (id, builtin) VALUES ('Stress', 1), ('Travel', 1), ('Alcohol', 1), ('Sport', 1), ('Sick', 1);
 
 -- day logs
@@ -129,6 +148,15 @@ SELECT * FROM day_pain WHERE day = ?;
 selectDayTagsOf:
 SELECT tag_id FROM day_tag WHERE day = ?;
 
+selectAllDayMedicines:
+SELECT * FROM day_medicine;
+
+selectDayMedicinesOf:
+SELECT medicine_id, doses FROM day_medicine WHERE day = ?;
+
+selectDaysOfMedicine:
+SELECT day FROM day_medicine WHERE medicine_id = ? ORDER BY day;
+
 upsertLog:
 INSERT OR REPLACE INTO day_log (day, flow, mood, energy, sleep, libido, mucus, lh, bbt, sex, sex_protected, note, nothing_else, updated_at)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
@@ -145,6 +173,9 @@ INSERT INTO day_pain (day, region, score) VALUES (?, ?, ?);
 insertDayTag:
 INSERT INTO day_tag (day, tag_id) VALUES (?, ?);
 
+insertDayMedicine:
+INSERT INTO day_medicine (day, medicine_id, doses) VALUES (?, ?, ?);
+
 deleteLog:
 DELETE FROM day_log WHERE day = ?;
 
@@ -159,6 +190,9 @@ DELETE FROM day_pain WHERE day = ?;
 
 deleteDayTags:
 DELETE FROM day_tag WHERE day = ?;
+
+deleteDayMedicines:
+DELETE FROM day_medicine WHERE day = ?;
 
 -- overrides
 selectAllOverrides:
@@ -179,6 +213,19 @@ INSERT OR REPLACE INTO episode (id, kind, start_day, end_day) VALUES (?, ?, ?, ?
 
 deleteEpisode:
 DELETE FROM episode WHERE id = ?;
+
+-- medicines
+selectAllMedicines:
+SELECT * FROM medicine ORDER BY name COLLATE NOCASE;
+
+upsertMedicine:
+INSERT OR REPLACE INTO medicine (id, name, type, regular, start_day, end_day, archived, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+selectMedicineUpdatedAt:
+SELECT updated_at FROM medicine WHERE id = ?;
+
+deleteMedicine:
+DELETE FROM medicine WHERE id = ?;
 
 -- tags
 selectAllTags:
@@ -212,6 +259,12 @@ DELETE FROM day_pain;
 
 deleteAllDayTags:
 DELETE FROM day_tag;
+
+deleteAllDayMedicines:
+DELETE FROM day_medicine;
+
+deleteAllMedicines:
+DELETE FROM medicine;
 
 deleteAllOverrides:
 DELETE FROM cycle_override;

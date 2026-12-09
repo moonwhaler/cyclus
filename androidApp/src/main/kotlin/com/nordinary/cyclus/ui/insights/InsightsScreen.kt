@@ -64,6 +64,9 @@ import com.nordinary.cyclus.presenter.TemperatureChart
 import com.nordinary.cyclus.ui.common.CappedFontScale
 import com.nordinary.cyclus.ui.common.Badge
 import com.nordinary.cyclus.ui.common.CyclusCard
+import com.nordinary.cyclus.insights.MedicineInsight
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import com.nordinary.cyclus.ui.common.dashedBorder
 import com.nordinary.cyclus.ui.theme.Cyclus
 import com.nordinary.cyclus.ui.theme.CyclusColors
@@ -112,6 +115,7 @@ fun InsightsContent(
                         )
                     }
                     PatternSummaryCard(state.patterns, fmt, onOpen = { sheetPattern = it.id }, onAll = onAllPatterns)
+                    if (state.medicines.isNotEmpty()) MedicinesCard(state.medicines, fmt)
                     CyclusCard(onClick = onReport) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Title(fmt.s("reportT")); if (onReport != null) Text("›", color = c.ink2, fontSize = 18.sp) }
                         Body(if (onReport != null) fmt.s("reportB") else androidx.compose.ui.res.stringResource(R.string.rep_unavailable))
@@ -146,6 +150,7 @@ fun InsightsContent(
                             Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
                                 Text(fmt.range(h.start, h.end), fontFamily = Nunito, fontWeight = FontWeight.Bold, color = c.ink, fontSize = 15.sp)
                                 Text(fmt.s("histRow", h.length, h.periodLength), fontSize = 13.sp, color = c.ink2)
+                                if (h.medicines.isNotEmpty()) Text(h.medicines.joinToString(", "), fontSize = 12.sp, color = c.ink2)
                             }
                         }
                         if (state.history.size > 3) {
@@ -173,6 +178,32 @@ fun InsightsContent(
         }
         Spacer(Modifier.height(96.dp))
     }
+}
+
+/** Counts per medicine: this cycle and, for as-needed ones, the range over earlier cycles. No links to symptoms. */
+@Composable
+private fun MedicinesCard(items: List<MedicineInsight>, fmt: Fmt) = CyclusCard {
+    val c = Cyclus.colors
+    Title(fmt.s("inc_meds"))
+    for (i in items) Column(Modifier.padding(top = 6.dp)) {
+        val m = i.medicine
+        val start = m.start
+        Text(m.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.ink)
+        val line = if (m.regular) listOfNotNull(
+            start?.let { stringResource(R.string.med_since, fmt.full(it)) },
+            if (i.thisCycle.missed > 0) pluralStringResource(R.plurals.med_missed_days, i.thisCycle.missed, i.thisCycle.missed) else null,
+        ).joinToString(" · ")
+        else stringResource(
+            R.string.med_this_cycle,
+            pluralStringResource(R.plurals.med_days, i.thisCycle.days, i.thisCycle.days) + " · " +
+                pluralStringResource(R.plurals.med_doses, i.thisCycle.doses, i.thisCycle.doses),
+        )
+        Body(line)
+        i.earlier?.let { e ->
+            Body(stringResource(R.string.med_earlier, pluralStringResource(R.plurals.med_days_range, e.last, e.first, e.last)))
+        }
+    }
+    Text(stringResource(R.string.med_insights_note), Modifier.padding(top = 6.dp), fontSize = 12.sp, color = c.ink2)
 }
 
 @Composable private fun Title(t: String) = Text(t, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Cyclus.colors.ink)

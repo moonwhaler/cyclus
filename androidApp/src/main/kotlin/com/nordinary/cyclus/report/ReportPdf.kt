@@ -21,6 +21,8 @@ import com.nordinary.cyclus.presenter.HeatMap
 import com.nordinary.cyclus.presenter.MonthGrid
 import com.nordinary.cyclus.presenter.ReportModel
 import com.nordinary.cyclus.presenter.ReportSection
+import com.nordinary.cyclus.presenter.ReportMedicine
+import com.nordinary.cyclus.ui.medicines.label
 import com.nordinary.cyclus.presenter.WindowMeans
 import java.io.ByteArrayOutputStream
 import java.time.DayOfWeek
@@ -107,6 +109,7 @@ object ReportPdf {
             r.energy?.let { row(s(R.string.rep_energy), win(it)) }
             if (ReportSection.TEMP in r.include && r.tempCycles > 0) row(" ", s(R.string.rep_temp, r.tempCycles, r.tempShifts))
             if (ReportSection.LENGTHS in r.include) box(s(R.string.rep_ref))
+            if (ReportSection.MEDS in r.include) medicines(r.medicines)
             if (r.patterns.isNotEmpty()) {
                 y += 6
                 text(s(R.string.rep_pat), paint(11f, bold))
@@ -213,6 +216,24 @@ object ReportPdf {
             ensure(l.height.toFloat())
             c.save(); c.translate(m + indent, y); l.draw(c); c.restore()
             y += l.height + 4
+        }
+
+        /** Regular medicines with their dates and missed days, as-needed ones with days and doses per finished cycle. */
+        private fun medicines(list: List<ReportMedicine>) {
+            y += 6
+            text(fmt.s("inc_meds"), paint(11f, bold))
+            if (list.isEmpty()) { text(s(R.string.rep_none), paint(10f, color = INK2)); return }
+            for (x in list) {
+                val value = if (x.regular) listOfNotNull(
+                    x.start?.let { s(R.string.med_range, date(it), x.end?.let { e -> date(e) } ?: s(R.string.rep_ongoing)) },
+                    if (x.missed > 0) ctx.resources.getQuantityString(R.plurals.med_missed_days, x.missed, x.missed) else null,
+                ).joinToString("\n")
+                else listOf(
+                    s(R.string.rep_med_cycles, x.cycles.joinToString(", ") { it.days.toString() }),
+                    s(R.string.rep_med_doses, x.cycles.joinToString(", ") { it.doses.toString() }),
+                ).joinToString("\n")
+                row("${x.name}\n${s(x.type.label())}", value)
+            }
         }
 
         private fun row(label: String, value: String) {

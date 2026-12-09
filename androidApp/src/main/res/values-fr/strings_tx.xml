@@ -368,6 +368,7 @@
     <string name="tx_inc_lengths">Durées des cycles et des règles</string>
     <string name="tx_inc_sym">Symptômes</string>
     <string name="tx_inc_pain">Douleur</string>
+    <string name="tx_inc_meds">Médicaments</string>
     <string name="tx_inc_mood">Humeur et énergie</string>
     <string name="tx_inc_temp">Température</string>
     <string name="tx_inc_notes">Notes</string>

@@ -307,4 +307,70 @@
     <string name="on_phone_s_open">Verschlüsselt. Der Schlüssel liegt im Hardware-Schlüsselspeicher und verlässt dieses Gerät nie.</string>
     <string name="privacy_policy">Datenschutzerklärung</string>
     <string name="privacy_policy_s">Öffnet sich im Browser</string>
+    <string name="med_add">+ Medikament hinzufügen</string>
+    <string name="med_daily">täglich</string>
+    <string name="med_missed">ausgelassen</string>
+    <string name="med_set_doses">Anzahl festlegen</string>
+    <string name="med_doses_title">Wie viele Einnahmen?</string>
+    <string name="med_add_title">Medikament hinzufügen</string>
+    <string name="med_edit_title">Medikament bearbeiten</string>
+    <string name="med_name">Name und Stärke</string>
+    <string name="med_name_ph">z. B. Ibuprofen 400</string>
+    <string name="med_type">Wofür ist es?</string>
+    <string name="med_kind">Wie nimmst du es?</string>
+    <string name="med_kind_needed">Bei Bedarf</string>
+    <string name="med_kind_regular">Täglich</string>
+    <string name="med_start">Seit</string>
+    <string name="med_contra_hint">Hormonelle Verhütung hat eine eigene Einstellung in den Einstellungen, damit die Vorhersagen sie berücksichtigen.</string>
+    <string name="med_save">Speichern</string>
+    <string name="med_screen_title">Meine Medikamente</string>
+    <string name="med_screen_sub">Für deine Einträge und den Arztbericht</string>
+    <string name="med_empty">Füge deine Medikamente einmal hinzu. Danach genügt ein Tippen beim Eintragen.</string>
+    <string name="med_group_archived">Archiviert</string>
+    <string name="med_since">seit %1$s</string>
+    <string name="med_change">Dosis ändern</string>
+    <string name="med_change_body">Das bisherige endet am Vortag, das neue beginnt an diesem Tag. Dein Verlauf bleibt erhalten.</string>
+    <string name="med_change_body_needed">Das bisherige wird mit seinem Verlauf archiviert, ab jetzt nutzt du das neue.</string>
+    <string name="med_from">Ab</string>
+    <string name="med_end">Absetzen</string>
+    <string name="med_end_title">Zuletzt genommen am</string>
+    <string name="med_archive">Archivieren</string>
+    <string name="med_unarchive">Wiederherstellen</string>
+    <string name="med_delete">Mit Verlauf löschen</string>
+    <string name="med_delete_title">%1$s löschen?</string>
+    <string name="med_this_cycle">Dieser Zyklus: %1$s</string>
+    <string name="med_earlier">Frühere Zyklen: %1$s</string>
+    <string name="med_insights_note">Zählungen aus deinen Einträgen. Cyclus verknüpft Medikamente nicht mit Symptomen oder Zyklusveränderungen.</string>
+    <string name="med_type_pain">Schmerzen und Krämpfe</string>
+    <string name="med_type_hormones">Hormone (keine Verhütung)</string>
+    <string name="med_type_fertility">Kinderwunschbehandlung</string>
+    <string name="med_type_thyroid">Schilddrüse</string>
+    <string name="med_type_mood">Stimmung (z. B. Antidepressiva)</string>
+    <string name="med_type_supplement">Eisen und Nahrungsergänzung</string>
+    <string name="med_type_antihistamine">Allergie</string>
+    <string name="med_type_antibiotic">Antibiotikum</string>
+    <string name="med_type_other">Sonstiges</string>
+    <string name="rep_med_cycles">Tage pro Zyklus: %1$s</string>
+    <string name="rep_med_doses">Einnahmen: %1$s</string>
+    <string name="rep_med_private">Medikamente für die Stimmung sind anfangs nicht ausgewählt.</string>
+    <plurals name="med_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <plurals name="med_doses">
+        <item quantity="one">%1$d Einnahme</item>
+        <item quantity="other">%1$d Einnahmen</item>
+    </plurals>
+    <plurals name="med_days_range">
+        <item quantity="one">%1$d–%2$d Tag</item>
+        <item quantity="other">%1$d–%2$d Tage</item>
+    </plurals>
+    <plurals name="med_missed_days">
+        <item quantity="one">an %1$d Tag ausgelassen</item>
+        <item quantity="other">an %1$d Tagen ausgelassen</item>
+    </plurals>
+    <plurals name="med_delete_days">
+        <item quantity="one">Entfernt es und seine Einträge an %1$d Tag. Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">Entfernt es und seine Einträge an %1$d Tagen. Das lässt sich nicht rückgängig machen.</item>
+    </plurals>
 </resources>

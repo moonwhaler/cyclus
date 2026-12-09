@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,8 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -81,7 +84,10 @@ fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = 1.dp, dash: Floa
     )
 }
 
-/** Prototype chip: ✓ + tinted fill when selected; dashed outline for suggestions; fertile tint for LH chips. */
+/**
+ * Prototype chip: ✓ + tinted fill when selected; dashed outline for suggestions; fertile tint for LH chips. With
+ * [onLongClick] a long press (TalkBack: the [longClickLabel] action) does something extra, the chip stays a checkbox.
+ */
 @Composable
 fun CyclusChip(
     label: String,
@@ -91,6 +97,8 @@ fun CyclusChip(
     suggested: Boolean = false,
     accent: Color = Cyclus.colors.accent,
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
 ) {
     val c = Cyclus.colors
     val shape = CircleShape
@@ -104,7 +112,12 @@ fun CyclusChip(
                 if (suggested && !selected) Modifier.dashedBorder(c.line.copy(alpha = 1f).compositeOver(c.ink2.copy(alpha = .5f)), 20.dp)
                 else Modifier.border(BorderStroke(1.dp, if (selected) accent else c.line), shape),
             )
-            .toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
+            .then(
+                if (onLongClick == null) Modifier.toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
+                else Modifier
+                    .semantics { toggleableState = ToggleableState(selected) }
+                    .combinedClickable(enabled = enabled, role = Role.Checkbox, onLongClickLabel = longClickLabel, onLongClick = onLongClick, onClick = onClick),
+            )
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

@@ -10,12 +10,13 @@ import com.nordinary.cyclus.core.DayLog
  * sheet stays short for people who log little and complete for people who log a lot.
  */
 enum class LogGroup {
-    MORE_SYMPTOMS, PAIN, FEELINGS, ENERGY, SLEEP, LIBIDO, DISCHARGE, TEMPERATURE, TAGS, NOTE;
+    MORE_SYMPTOMS, PAIN, MEDICINE, FEELINGS, ENERGY, SLEEP, LIBIDO, DISCHARGE, TEMPERATURE, TAGS, NOTE;
 
     /** [pinned]: the symptoms in the sheet's „Schnellauswahl“ row (the person's quick picks). */
     fun has(l: DayLog, pinned: Collection<String> = Catalog.PINNED): Boolean = when (this) {
         MORE_SYMPTOMS -> l.symptoms.any { it !in pinned }
         PAIN -> l.pain.values.any { it > 0 }
+        MEDICINE -> l.medicines.isNotEmpty()
         FEELINGS -> l.emotions.isNotEmpty()
         ENERGY -> l.energy != null
         SLEEP -> l.sleep != null

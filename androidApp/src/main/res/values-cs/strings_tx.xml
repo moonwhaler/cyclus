@@ -368,6 +368,7 @@
     <string name="tx_inc_lengths">Délka cyklu a menstruace</string>
     <string name="tx_inc_sym">Příznaky</string>
     <string name="tx_inc_pain">Bolest</string>
+    <string name="tx_inc_meds">Léky</string>
     <string name="tx_inc_mood">Nálada a energie</string>
     <string name="tx_inc_temp">Teplota</string>
     <string name="tx_inc_notes">Poznámky</string>

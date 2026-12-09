@@ -1,6 +1,8 @@
 package com.nordinary.cyclus.ui.settings
 
 import com.nordinary.cyclus.ui.theme.BarTitleStyle
+import androidx.compose.ui.res.stringResource
+import com.nordinary.cyclus.R
 import android.app.LocaleManager
 import com.nordinary.cyclus.ui.common.LanguageOption
 import com.nordinary.cyclus.ui.common.LanguagePicker
@@ -73,6 +75,7 @@ fun SettingsScreen(
     onPrivacy: () -> Unit = onComingSoon,
     onNotifications: () -> Unit = onComingSoon,
     onAbout: () -> Unit = onComingSoon,
+    onMedicines: () -> Unit = onComingSoon,
     appearance: com.nordinary.cyclus.presenter.Appearance = com.nordinary.cyclus.presenter.Appearance.DEFAULT,
     onAppearance: (com.nordinary.cyclus.presenter.Appearance) -> Unit = {},
 ) {
@@ -135,6 +138,8 @@ fun SettingsScreen(
             }
             Section(fmt.s("more")) {
                 Group {
+                    LinkItem(stringResource(R.string.med_screen_title), stringResource(R.string.med_screen_sub), onMedicines)
+                    HorizontalDivider(color = c.line)
                     LinkItem(fmt.s("notifT"), fmt.s("notifS"), onNotifications)
                     HorizontalDivider(color = c.line)
                     LinkItem(fmt.s("privT"), null, onPrivacy)

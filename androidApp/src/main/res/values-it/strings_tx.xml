@@ -368,6 +368,7 @@
     <string name="tx_inc_lengths">Durata del ciclo e delle mestruazioni</string>
     <string name="tx_inc_sym">Sintomi</string>
     <string name="tx_inc_pain">Dolore</string>
+    <string name="tx_inc_meds">Farmaci</string>
     <string name="tx_inc_mood">Umore ed energia</string>
     <string name="tx_inc_temp">Temperatura</string>
     <string name="tx_inc_notes">Note</string>

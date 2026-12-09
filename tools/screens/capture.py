@@ -64,6 +64,7 @@ def labels(lang: str) -> dict:
         notifications=s("notifT"), custom=s("pal_custom"), pin=s("pinT"), appLock=s("faceLock"),
         why=s("whyLink").rstrip("?  "), preview=s("previewBtn"), back=s("back"), close=s("close"),
         about=s("aboutT"), oss=s("ossT"), sqlc="SQLCipher",
+        myMeds=s("med_screen_title"), medAdd=s("med_add_title"), medSection=s("inc_meds"), medRegular=s("med_kind_regular"),
         cards=[s(k) for k in ("card_usual", "card_temp", "card_mood", "card_doctor", "card_phase")],
         showCard=s("showCard"), dqPlus="+ " + s("dqAdd"), dqAdd=s("dqAdd"),
         # typed with adb, so plain ASCII
@@ -281,6 +282,18 @@ def run(e: Emu, lang: str, only: str | None, dark: bool):
         e.scroll(); e.shot("04-log-2")
         e.scroll(2); e.shot("04-log-3")
         e.tap(t["more"], required=False); e.scroll(2); e.shot("04-log-4-more")
+        e.key("KEYCODE_BACK")
+    if want("medicines"):
+        # the demo data holds an as-needed and a regular medicine
+        e.home(t)
+        e.top(); e.tap(t["settings"], desc=True, wait=1.8)
+        e.tap(t["myMeds"], seek=6, wait=1.8); e.shot("14-medicines-list")
+        e.tap_exact(t["medAdd"], wait=1.8); e.shot("14-medicines-add-1")
+        e.tap(t["medRegular"]); e.scroll(); e.shot("14-medicines-add-2-regular")
+        e.key("KEYCODE_BACK"); e.key("KEYCODE_BACK"); e.key("KEYCODE_BACK")
+        e.home(t)
+        e.top(); e.tap(t["log"], wait=1.8)
+        e.tap(t["medSection"], seek=6, required=False); e.shot("14-medicines-log")
         e.key("KEYCODE_BACK")
     if want("calendar"):
         e.home(t)

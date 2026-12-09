@@ -76,6 +76,18 @@
               "type": "string"
             }
           },
+          "medicines": {
+            "type": "object",
+            "description": "Medicine id → doses. As needed: 1–20 doses that day. Regular: 0 marks the day as missed.",
+            "propertyNames": {
+              "minLength": 1
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            }
+          },
           "mood": {
             "type": "integer",
             "minimum": 1,
@@ -215,6 +227,71 @@
           "archived": {
             "type": "boolean"
           }
+        }
+      }
+    },
+    "medicines": {
+      "type": "array",
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S"
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "description": "pain, hormones, fertility, thyroid, mood, supplement, antihistamine, antibiotic or other; an unknown key is kept and read as other."
+          },
+          "regular": {
+            "type": "boolean",
+            "default": false,
+            "description": "true: taken every day from start to end; false: as needed."
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "description": "Absent = ongoing. Not before start."
+          },
+          "archived": {
+            "type": "boolean",
+            "default": false
+          },
+          "updatedAt": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "if": {
+          "properties": {
+            "regular": {
+              "const": true
+            }
+          },
+          "required": [
+            "regular"
+          ]
+        },
+        "then": {
+          "required": [
+            "start"
+          ]
         }
       }
     },

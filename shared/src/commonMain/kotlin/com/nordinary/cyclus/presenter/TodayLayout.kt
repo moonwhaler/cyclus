@@ -91,25 +91,43 @@ data class TodayLayout(val order: List<TodayCard>, val hidden: Set<TodayCard>, v
     }
 }
 
-/** One-tap chips on Today and the log sheet's „Schnellauswahl“: symptoms, feelings or tags, at most [MAX]. */
+/**
+ * One-tap chips on Today and the log sheet's „Schnellauswahl“: symptoms, feelings, tags or as-needed medicines
+ * (`med:<id>`), at most [MAX].
+ */
 object QuickPicks {
     const val MAX = 8
     private val KNOWN = Catalog.SYMPTOMS + Catalog.EMOTIONS + Catalog.TAGS
+    private const val MED = "med:"
 
-    /** Missing setting = default ([Catalog.PINNED]); "" = the person chose none. */
-    fun from(settings: Map<String, String>): List<String> {
+    fun medicineKey(id: String) = MED + id
+    fun medicineId(key: String): String? = if (key.startsWith(MED)) key.removePrefix(MED) else null
+
+    /**
+     * Missing setting = default ([Catalog.PINNED]); "" = the person chose none. [medicines]: ids of the medicines that
+     * may be picked (as needed, not archived); picks of any other medicine are dropped.
+     */
+    fun from(settings: Map<String, String>, medicines: Collection<String> = emptyList()): List<String> {
         val raw = settings[SettingKeys.QUICK_PICKS] ?: return Catalog.PINNED
-        return raw.split(',').map { it.trim() }.filter { it in KNOWN }.distinct().take(MAX)
+        return clean(raw.split(',').map { it.trim() }, medicines)
     }
 
-    fun value(picks: List<String>): String? {
-        val clean = picks.filter { it in KNOWN }.distinct().take(MAX)
+    fun value(picks: List<String>, medicines: Collection<String> = emptyList()): String? {
+        val clean = clean(picks, medicines)
         return if (clean == Catalog.PINNED) null else clean.joinToString(",")
     }
+
+    private fun clean(picks: List<String>, medicines: Collection<String>) =
+        picks.filter { it in KNOWN || medicineId(it) in medicines }.distinct().take(MAX)
 
     /** The symptoms among the picks (the log sheet's pinned row). */
     fun symptoms(picks: List<String>) = picks.filter { it in Catalog.SYMPTOMS }
 
-    enum class Kind { SYMPTOM, EMOTION, TAG }
-    fun kind(key: String) = when (key) { in Catalog.EMOTIONS -> Kind.EMOTION; in Catalog.TAGS -> Kind.TAG; else -> Kind.SYMPTOM }
+    enum class Kind { SYMPTOM, EMOTION, TAG, MEDICINE }
+    fun kind(key: String) = when {
+        key in Catalog.EMOTIONS -> Kind.EMOTION
+        key in Catalog.TAGS -> Kind.TAG
+        key.startsWith(MED) -> Kind.MEDICINE
+        else -> Kind.SYMPTOM
+    }
 }

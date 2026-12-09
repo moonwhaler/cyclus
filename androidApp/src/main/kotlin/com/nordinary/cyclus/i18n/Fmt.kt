@@ -35,6 +35,7 @@ class Fmt(private val res: Resources, val locale: Locale) {
     private val fWmd = df("EEEMMMd")
     private val fW = df("EEE")
     private val fLong = df("EEEEdMMMM")
+    private val fFull = df("yMMMMd")
     private fun date(day: Day) = Date(day.toLong() * 86_400_000L)
 
     /** "22. Nov." / "Nov 22" */
@@ -48,6 +49,8 @@ class Fmt(private val res: Resources, val locale: Locale) {
         if (w.length > 4 && locale.language == "pt") w.take(3) else w
     }
     fun long(day: Day): String = fLong.format(date(day))
+    /** Without weekday, so it fits after a preposition in every language: "24. Mai 2026" / "May 24, 2026" / "24 maja 2026". */
+    fun full(day: Day): String = fFull.format(date(day))
     /** A moment in the device's time zone, with year and time: "23. Nov. 2026, 14:05" / "Nov 23, 2026, 2:05 PM". */
     fun dateTime(epochMillis: Long): String =
         DateFormat.getInstanceForSkeleton("yMMMdjmm", locale).apply { timeZone = TimeZone.getDefault() }.format(Date(epochMillis))

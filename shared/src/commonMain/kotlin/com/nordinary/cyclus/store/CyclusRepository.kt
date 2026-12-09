@@ -5,6 +5,7 @@ import app.cash.sqldelight.coroutines.mapToList
 import com.nordinary.cyclus.backup.ExportEpisode
 import com.nordinary.cyclus.backup.ExportFile
 import com.nordinary.cyclus.backup.ExportLog
+import com.nordinary.cyclus.backup.ExportMedicine
 import com.nordinary.cyclus.backup.ExportOverride
 import com.nordinary.cyclus.backup.ExportTag
 import com.nordinary.cyclus.backup.SettingKeys
@@ -15,6 +16,7 @@ import com.nordinary.cyclus.core.Episode
 import com.nordinary.cyclus.core.EpisodeKind
 import com.nordinary.cyclus.core.Flow as LogFlow
 import com.nordinary.cyclus.core.LhResult
+import com.nordinary.cyclus.core.Medicine
 import com.nordinary.cyclus.core.Mucus
 import com.nordinary.cyclus.core.OverrideKind
 import com.nordinary.cyclus.health.HealthLink
@@ -62,6 +64,9 @@ class CyclusRepository(
         q.selectAllEpisodes().asFlow().mapToList(io).map { rows ->
             rows.map { Episode(it.id, EpisodeKind.of(it.kind), it.start_day.toInt(), it.end_day?.toInt()) }
         }
+
+    fun observeMedicines(): Flow<List<Medicine>> =
+        q.selectAllMedicines().asFlow().mapToList(io).map { rows -> rows.map { it.toMedicine() } }
 
     fun observeSettings(): Flow<Map<String, String>> =
         q.selectAllSettings().asFlow().mapToList(io).map { rows -> rows.associate { it.key to it.value_ } }
@@ -173,6 +178,30 @@ class CyclusRepository(
 
     suspend fun deleteEpisode(id: String) = withContext(io) { q.deleteEpisode(id); changes++ }
 
+    /** Adds or changes a medicine; [Medicine.updatedAt] is set to now. */
+    suspend fun saveMedicine(m: Medicine) = withContext(io) {
+        upsertMedicine(m.copy(updatedAt = nowMillis()))
+        changes++
+    }
+
+    /** Days with an entry for medicine [id] (taken, doses or missed). */
+    suspend fun medicineDays(id: String): List<Day> = withContext(io) { q.selectDaysOfMedicine(id).executeAsList().map { it.toInt() } }
+
+    /** Deletes medicine [id] and its entries on every day; days left empty are removed. */
+    suspend fun deleteMedicine(id: String) = dayLock.withLock {
+        withContext(io) {
+            db.transaction {
+                for (d in q.selectDaysOfMedicine(id).executeAsList()) {
+                    val day = d.toInt()
+                    val log = readLog(day) ?: continue
+                    writeLog(day, log.copy(medicines = log.medicines - id))
+                }
+                q.deleteMedicine(id)
+            }
+            changes++
+        }
+    }
+
     suspend fun setSetting(key: String, value: String?) = withContext(io) {
         if (value == null) q.deleteSetting(key) else q.upsertSetting(key, value)
         if (key in SettingKeys.USER_PREFS || key in SettingKeys.SECURITY) changes++
@@ -180,14 +209,20 @@ class CyclusRepository(
 
     suspend fun setting(key: String): String? = withContext(io) { q.selectSetting(key).executeAsOneOrNull() }
 
-    /** Erase all personal data (logs, overrides, episodes, user tags, settings). */
+    /** Erase all personal data (logs, medicines, overrides, episodes, user tags, settings). */
     suspend fun eraseAll() = withContext(io) { db.transaction { eraseAllInTransaction() } }
 
     /** Replace everything with [logs] (debug demo data). */
-    suspend fun replaceAll(logs: Map<Day, DayLog>, episodes: List<Episode> = emptyList(), settings: Map<String, String> = emptyMap()) =
+    suspend fun replaceAll(
+        logs: Map<Day, DayLog>,
+        episodes: List<Episode> = emptyList(),
+        settings: Map<String, String> = emptyMap(),
+        medicines: List<Medicine> = emptyList(),
+    ) =
         withContext(io) {
             db.transaction {
                 eraseAllInTransaction()
+                for (m in medicines) upsertMedicine(m.copy(updatedAt = nowMillis()))
                 for ((d, l) in logs) writeLog(d, l)
                 for (e in episodes) q.upsertEpisode(e.id, e.kind.key, e.start.toLong(), e.end?.toLong())
                 for ((k, v) in settings) q.upsertSetting(k, v)
@@ -207,6 +242,7 @@ class CyclusRepository(
             overrides = q.selectAllOverrides().executeAsList().map { ExportOverride(iso(it.day.toInt()), it.kind, it.reason) },
             episodes = q.selectAllEpisodes().executeAsList().map { ExportEpisode(it.id, it.kind, iso(it.start_day.toInt()), it.end_day?.let { e -> iso(e.toInt()) }) },
             tags = q.selectAllTags().executeAsList().filter { it.builtin == 0L }.map { ExportTag(it.id, it.name, it.symbol, it.archived != 0L) },
+            medicines = q.selectAllMedicines().executeAsList().map { it.toMedicine().toExport() },
             prefs = settings.filterKeys { it in SettingKeys.USER_PREFS },
             security = if (includeSecurity) settings.filterKeys { it in SettingKeys.SECURITY } else null,
         )
@@ -216,6 +252,7 @@ class CyclusRepository(
     suspend fun importReplace(file: ExportFile) = withContext(io) {
         db.transaction {
             q.deleteAllLogs(); q.deleteAllSymptoms(); q.deleteAllEmotions(); q.deleteAllPains(); q.deleteAllDayTags()
+            q.deleteAllDayMedicines(); q.deleteAllMedicines()
             q.deleteAllOverrides(); q.deleteAllEpisodes(); q.deleteUserTags()
             SettingKeys.USER_PREFS.forEach { q.deleteSetting(it) }
             insertAll(file, onlyIfNewer = false)
@@ -225,7 +262,10 @@ class CyclusRepository(
         changes++
     }
 
-    /** Merge [file] into the store: per day the newer `updatedAt` wins; overrides/episodes/tags by key; prefs only if absent. */
+    /**
+     * Merge [file] into the store: per day and per medicine the newer `updatedAt` wins; overrides/episodes/tags by key;
+     * prefs only if absent.
+     */
     suspend fun importMerge(file: ExportFile) = withContext(io) {
         db.transaction {
             insertAll(file, onlyIfNewer = true)
@@ -260,20 +300,45 @@ class CyclusRepository(
         for (o in file.overrides) q.upsertOverride(epoch(o.day).toLong(), OverrideKind.of(o.kind).key, o.reason)
         for (ep in file.episodes) q.upsertEpisode(ep.id, EpisodeKind.of(ep.kind).key, epoch(ep.start).toLong(), ep.end?.let { epoch(it).toLong() })
         for (t in file.tags) q.upsertTag(t.id, t.name, t.symbol, if (t.archived) 1 else 0)
+        for (em in file.medicines) {
+            val m = em.toMedicine()
+            val now = nowMillis()
+            val at = if (m.updatedAt > now + 86_400_000L) now else m.updatedAt
+            val mine = if (onlyIfNewer) q.selectMedicineUpdatedAt(m.id).executeAsOneOrNull() else null
+            if (mine != null && mine >= at) continue
+            upsertMedicine(m.copy(updatedAt = at))
+        }
     }
+
+    private fun upsertMedicine(m: Medicine) = q.upsertMedicine(
+        m.id, m.name.trim(), m.type, if (m.regular) 1 else 0, m.start?.toLong(), m.end?.toLong(), if (m.archived) 1 else 0, m.updatedAt,
+    )
+
+    private fun com.nordinary.cyclus.store.db.Medicine.toMedicine() = Medicine(
+        id = id, name = name, type = type, regular = regular != 0L, start = start_day?.toInt(), end = end_day?.toInt(),
+        archived = archived != 0L, updatedAt = updated_at,
+    )
+
+    private fun Medicine.toExport() = ExportMedicine(id, name, type, regular, start?.let { iso(it) }, end?.let { iso(it) }, archived, updatedAt)
+
+    private fun ExportMedicine.toMedicine() = Medicine(
+        id = id, name = name, type = type, regular = regular, start = start?.let { epoch(it) }, end = end?.let { epoch(it) },
+        archived = archived, updatedAt = updatedAt,
+    )
 
     private fun iso(day: Day) = kotlinx.datetime.LocalDate.fromEpochDays(day).toString()
     private fun epoch(iso: String): Day = kotlinx.datetime.LocalDate.parse(iso).toEpochDays().toInt()
 
     private fun eraseAllInTransaction() {
         q.deleteAllLogs(); q.deleteAllSymptoms(); q.deleteAllEmotions(); q.deleteAllPains(); q.deleteAllDayTags()
+        q.deleteAllDayMedicines(); q.deleteAllMedicines()
         q.deleteAllOverrides(); q.deleteAllEpisodes(); q.deleteUserTags(); q.deleteAllSettings()
         q.deleteAllSamples(); q.deleteAllLinks()
     }
 
     private fun writeLog(day: Day, log: DayLog, updatedAt: Long = nowMillis()) {
         val d = day.toLong()
-        q.deleteSymptoms(d); q.deleteEmotions(d); q.deletePains(d); q.deleteDayTags(d)
+        q.deleteSymptoms(d); q.deleteEmotions(d); q.deletePains(d); q.deleteDayTags(d); q.deleteDayMedicines(d)
         if (log.isEmpty) { q.deleteLog(d); return }
         q.upsertLog(
             day = d, flow = log.flow?.key,
@@ -286,13 +351,15 @@ class CyclusRepository(
         for (e in log.emotions) q.insertEmotion(d, e)
         for ((r, v) in log.pain) q.insertPain(d, r, v.toLong())
         for (t in log.tags) q.insertDayTag(d, t)
+        for ((m, n) in log.medicines) q.insertDayMedicine(d, m, n.toLong())
     }
 
     private fun readLog(day: Day): DayLog? {
         val d = day.toLong()
         val r = q.selectLog(d).executeAsOneOrNull() ?: return null
         return toDayLog(r, q.selectSymptomsOf(d).executeAsList(), q.selectEmotionsOf(d).executeAsList(),
-            q.selectPainsOf(d).executeAsList(), q.selectDayTagsOf(d).executeAsList())
+            q.selectPainsOf(d).executeAsList(), q.selectDayTagsOf(d).executeAsList(),
+            q.selectDayMedicinesOf(d).executeAsList().associate { it.medicine_id to it.doses.toInt() })
     }
 
     private fun toDayLog(
@@ -301,6 +368,7 @@ class CyclusRepository(
         emotions: List<String>,
         pains: List<Day_pain>,
         tags: List<String>,
+        medicines: Map<String, Int>,
     ) = DayLog(
         flow = r.flow?.let { LogFlow.of(it) },
         symptoms = sym.map { it.symptom }.toSet(),
@@ -308,6 +376,7 @@ class CyclusRepository(
         pain = pains.associate { it.region to it.score.toInt() },
         emotions = emotions.toSet(),
         tags = tags.toSet(),
+        medicines = medicines,
         mood = r.mood?.toInt(), energy = r.energy?.toInt(), sleep = r.sleep?.toInt(), libido = r.libido?.toInt(),
         mucus = r.mucus?.let { Mucus.of(it) }, lh = r.lh?.let { LhResult.of(it) }, bbt = r.bbt,
         sex = r.sex != 0L, sexProtected = r.sex_protected?.let { it != 0L },
@@ -319,9 +388,11 @@ class CyclusRepository(
         val emotions = q.selectAllEmotions().executeAsList().groupBy({ it.day.toInt() }, { it.emotion })
         val pains = q.selectAllPains().executeAsList().groupBy { it.day.toInt() }
         val tags = q.selectAllDayTags().executeAsList().groupBy({ it.day.toInt() }, { it.tag_id })
+        val medicines = q.selectAllDayMedicines().executeAsList().groupBy { it.day.toInt() }
         return q.selectAllLogs().executeAsList().associate { r ->
             val d = r.day.toInt()
-            d to toDayLog(r, symptoms[d].orEmpty(), emotions[d].orEmpty(), pains[d].orEmpty(), tags[d].orEmpty())
+            d to toDayLog(r, symptoms[d].orEmpty(), emotions[d].orEmpty(), pains[d].orEmpty(), tags[d].orEmpty(),
+                medicines[d].orEmpty().associate { it.medicine_id to it.doses.toInt() })
         }
     }
 }
@@ -329,13 +400,13 @@ class CyclusRepository(
 internal fun DayLog.toExport(day: Day, updatedAt: Long) = ExportLog(
     day = kotlinx.datetime.LocalDate.fromEpochDays(day).toString(), flow = flow?.key,
     symptoms = symptoms.toList(), symptomSeverity = symptomSeverity, pain = pain, emotions = emotions.toList(), tags = tags.toList(),
-    mood = mood, energy = energy, sleep = sleep, libido = libido, mucus = mucus?.key, lh = lh?.key, bbt = bbt,
+    medicines = medicines, mood = mood, energy = energy, sleep = sleep, libido = libido, mucus = mucus?.key, lh = lh?.key, bbt = bbt,
     sex = sex, sexProtected = sexProtected, note = note, nothingElse = nothingElse, updatedAt = updatedAt,
 )
 
 internal fun ExportLog.toDayLog() = DayLog(
     flow = flow?.let { LogFlow.of(it) }, symptoms = symptoms.toSet(), symptomSeverity = symptomSeverity, pain = pain,
-    emotions = emotions.toSet(), tags = tags.toSet(), mood = mood, energy = energy, sleep = sleep, libido = libido,
+    emotions = emotions.toSet(), tags = tags.toSet(), medicines = medicines, mood = mood, energy = energy, sleep = sleep, libido = libido,
     mucus = mucus?.let { Mucus.of(it) }, lh = lh?.let { LhResult.of(it) }, bbt = bbt, sex = sex, sexProtected = sexProtected,
     note = note, nothingElse = nothingElse,
 )

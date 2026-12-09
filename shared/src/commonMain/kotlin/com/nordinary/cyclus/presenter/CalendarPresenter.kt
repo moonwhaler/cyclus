@@ -5,6 +5,7 @@ import com.nordinary.cyclus.core.Day
 import com.nordinary.cyclus.core.DayLog
 import com.nordinary.cyclus.core.Flow
 import com.nordinary.cyclus.core.LhResult
+import com.nordinary.cyclus.core.Medicine
 import com.nordinary.cyclus.core.Mucus
 import com.nordinary.cyclus.engine.CycleSnapshot
 import kotlinx.datetime.DayOfWeek
@@ -44,8 +45,12 @@ sealed interface DayEntry {
     data class Lh(val result: LhResult) : DayEntry
     data class Temperature(val celsius: Double) : DayEntry
     data class Tags(val keys: List<String>) : DayEntry
+    data class Medicines(val items: List<MedicineEntry>) : DayEntry
     data class Note(val text: String) : DayEntry
 }
+
+/** A medicine on one day: as needed with [doses]; regular ([doses] null) taken, or [missed]. */
+data class MedicineEntry(val name: String, val doses: Int?, val missed: Boolean = false)
 
 data class DaySheetModel(
     val day: Day,
@@ -111,13 +116,18 @@ object CalendarPresenter {
         return (snap.today - 3..snap.today + 3).map { cell(ctx, it, inMonth = true) }
     }
 
-    private fun isLogged(l: DayLog?) = l != null && (l.symptoms.isNotEmpty() || l.mood != null || l.lh != null || l.mucus != null || l.note != null)
+    private fun isLogged(l: DayLog?) = l != null &&
+        (l.symptoms.isNotEmpty() || l.mood != null || l.lh != null || l.mucus != null || l.note != null || l.medicines.isNotEmpty())
 
     /** Day detail (prototype `renderDaySheet`). */
-    /** [userLog]: the person's own entry (values from Health Connect are listed separately with their source). */
-    fun daySheet(snap: CycleSnapshot, day: Day, userLog: DayLog? = snap.data.log(day)): DaySheetModel {
+    /**
+     * [userLog]: the person's own entry (values from Health Connect are listed separately with their source).
+     * [medicines]: the person's medicines; regular ones show on every day they ran, up to today.
+     */
+    fun daySheet(snap: CycleSnapshot, day: Day, userLog: DayLog? = snap.data.log(day), medicines: List<Medicine> = emptyList()): DaySheetModel {
         val l = userLog
         val entries = mutableListOf<DayEntry>()
+        val meds = medicineEntries(medicines, day, l, snap.today)
         if (l != null) {
             l.flow?.let { entries += DayEntry.FlowEntry(it) }
             if (l.symptoms.isNotEmpty()) entries += DayEntry.Symptoms(ordered(l.symptoms, Catalog.SYMPTOMS))
@@ -132,8 +142,9 @@ object CalendarPresenter {
             l.lh?.let { entries += DayEntry.Lh(it) }
             l.bbt?.let { entries += DayEntry.Temperature(it) }
             if (l.tags.isNotEmpty()) entries += DayEntry.Tags(ordered(l.tags, Catalog.TAGS))
-            l.note?.takeIf { it.isNotBlank() }?.let { entries += DayEntry.Note(it) }
         }
+        if (meds.isNotEmpty()) entries += DayEntry.Medicines(meds)
+        l?.note?.takeIf { it.isNotBlank() }?.let { entries += DayEntry.Note(it) }
         val p = snap.prediction
         val predicted = p != null && day > snap.today && !snap.paused && day >= p.lo && day <= p.hi
         var tier = 0
@@ -143,6 +154,14 @@ object CalendarPresenter {
             tier = (if (cd >= 1) f.days.getOrNull(cd - 1)?.tier else null) ?: 0
         }
         return DaySheetModel(day, predicted, tier, entries, l?.flow != null, day <= snap.today)
+    }
+
+    private fun medicineEntries(all: List<Medicine>, day: Day, l: DayLog?, today: Day): List<MedicineEntry> = all.mapNotNull { m ->
+        when {
+            m.regular && day <= today && m.isActiveOn(day) -> MedicineEntry(m.name, null, missed = m.missedOn(day, l))
+            !m.regular && m.takenOn(day, l) -> MedicineEntry(m.name, l?.medicines?.get(m.id))
+            else -> null
+        }
     }
 
     /** Catalog order first, unknown (user) keys after. */

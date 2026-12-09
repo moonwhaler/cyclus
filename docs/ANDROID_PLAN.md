@@ -211,6 +211,7 @@ Pin exact versions at project start and record them in the SOUP list.
 | Onboarding (6 steps) | §7.1 | Health Connect availability check. If missing (Android ≤ 13): "Health Connect installieren" → Play link, or skip. Import requests read + `READ_HEALTH_DATA_HISTORY` (otherwise only 30 days are readable). Notification permission (`POST_NOTIFICATIONS`, API 33+) asked in context later, as on iOS |
 | Today (Track / Conceive / Period / Paused / Empty) | §7.2, §7.14, prototype | Ring + "Period started today" button; Outlook card; "N patterns found" link. Top app bar collapses; FAB shrinks on scroll |
 | Log sheet | §7.3 | Same stable section order incl. Feelings and Libido. `imePadding()` for the note field |
+| My medicines (Settings › More) | §7.3 | Pushed screen with groups Every day / As needed / Archived (folded); row overflow `DropdownMenu` (Edit, Change dose, Stop taking, Archive/Restore, Delete with history), delete confirmation as `AlertDialog` with the number of days. Add/edit, Change dose, Stop taking and the doses picker (log sheet long press, 1–20) are `ModalBottomSheet`s; dates via the Material 3 `DatePicker` (no future days) |
 | Calendar + Day sheet | §7.4 | Long-press → context menu "Mark as period start" |
 | Insights ("Your patterns", charts, Doctor Visit Pack, history) | §7.5, §11.12 | On ≥ 600 dp: list-detail (history list ↔ cycle detail) |
 | Why this window? | §7.14 | — |

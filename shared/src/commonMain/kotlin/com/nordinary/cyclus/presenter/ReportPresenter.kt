@@ -4,8 +4,12 @@ import com.nordinary.cyclus.core.Day
 import com.nordinary.cyclus.core.Episode
 import com.nordinary.cyclus.core.EpisodeKind
 import com.nordinary.cyclus.core.Flow
+import com.nordinary.cyclus.core.Medicine
+import com.nordinary.cyclus.core.MedicineType
 import com.nordinary.cyclus.engine.CycleSnapshot
 import com.nordinary.cyclus.insights.Area
+import com.nordinary.cyclus.insights.MedicineCount
+import com.nordinary.cyclus.insights.MedicineStats
 import com.nordinary.cyclus.insights.Pattern
 import com.nordinary.cyclus.insights.Window
 import com.nordinary.cyclus.insights.pastCyclesPublic
@@ -15,7 +19,8 @@ import kotlin.math.max
 
 /** Sections of the Doctor Visit Pack (spec §7.7). Sensitive ones are off by default. */
 enum class ReportSection(val key: String, val defaultOn: Boolean) {
-    BLEED("bleed", true), LENGTHS("lengths", true), SYMPTOMS("sym", true), PAIN("pain", true), PATTERNS("patterns", true),
+    BLEED("bleed", true), LENGTHS("lengths", true), SYMPTOMS("sym", true), PAIN("pain", true), MEDS("meds", true),
+    PATTERNS("patterns", true),
     MOOD("mood", true), TEMP("temp", false), NOTES("notes", false), CONTRA("contra", false), SEX("sex", false);
 
     val sensitive get() = this == NOTES || this == CONTRA || this == SEX
@@ -25,6 +30,8 @@ data class ReportOptions(
     val cycles: Int = 6,
     val include: Set<ReportSection> = ReportSection.entries.filter { it.defaultOn }.toSet(),
     val questions: String = "",
+    /** Medicine ids left out of the Medicines section (types that are private by default start here). */
+    val excludedMedicines: Set<String> = emptySet(),
     /** Optional, printed on the summary page instead of the blank „Name: ____“ line. */
     val name: String = "",
 )
@@ -63,15 +70,50 @@ data class ReportModel(
     val notes: List<DatedNote>,
     val contraception: List<Episode>,
     val sexDays: List<CycleCount>,
+    val medicines: List<ReportMedicine> = emptyList(),
     val questions: String,
     val name: String = "",
+)
+
+/**
+ * A medicine in the Doctor Visit Pack. Regular: its dates ([start]–[end], null = ongoing) and days marked missed in the
+ * report's range. As needed: days and doses per finished cycle in the range.
+ */
+data class ReportMedicine(
+    val name: String,
+    val type: MedicineType,
+    val regular: Boolean,
+    val start: Day? = null,
+    val end: Day? = null,
+    val missed: Int = 0,
+    val cycles: List<MedicineCount> = emptyList(),
 )
 
 object ReportPresenter {
     /** At least one finished cycle is needed for a meaningful report. */
     fun available(snap: CycleSnapshot) = snap.starts.size >= 2
 
-    fun build(snap: CycleSnapshot, options: ReportOptions, muted: Set<String>, episodes: List<Episode>): ReportModel? {
+    /** The report's first day for [options] (the start of the oldest cycle it covers), null without a finished cycle. */
+    fun from(snap: CycleSnapshot, options: ReportOptions): Day? =
+        snap.starts.takeIf { it.size >= 2 }?.let { it[max(0, it.size - options.cycles - 1)] }
+
+    /** Medicines with entries or running days in the report's range (the choices under the Medicines toggle). */
+    fun medicinesInRange(snap: CycleSnapshot, options: ReportOptions, medicines: List<Medicine>): List<Medicine> {
+        val from = from(snap, options) ?: return emptyList()
+        val to = snap.today
+        return medicines.filter { m ->
+            if (m.regular) m.start != null && m.start <= to && (m.end == null || m.end >= from)
+            else (from..to).any { m.takenOn(it, snap.data.log(it)) }
+        }
+    }
+
+    fun build(
+        snap: CycleSnapshot,
+        options: ReportOptions,
+        muted: Set<String>,
+        episodes: List<Episode>,
+        medicines: List<Medicine> = emptyList(),
+    ): ReportModel? {
         val starts = snap.starts
         if (starts.size < 2) return null
         val data = snap.data
@@ -135,6 +177,15 @@ object ReportPresenter {
             it.kind == EpisodeKind.HORMONAL_CONTRACEPTION && it.start <= to && (it.end ?: to) >= from
         } else emptyList()
         val sex = if (ReportSection.SEX in inc) finished.map { (s, e) -> CycleCount(s, (s until e).count { data.log(it)?.sex == true }) } else emptyList()
+        val meds = if (ReportSection.MEDS in inc) medicinesInRange(snap, options, medicines)
+            .filter { it.id !in options.excludedMedicines }
+            .map { m ->
+                if (m.regular) ReportMedicine(m.name, m.kind, true, m.start, m.end,
+                    missed = MedicineStats.count(m, from, to + 1, to) { data.log(it) }.missed)
+                else ReportMedicine(m.name, m.kind, false,
+                    cycles = finished.map { (s, e) -> MedicineStats.count(m, s, e, to) { data.log(it) } })
+            }
+            .sortedWith(compareBy({ !it.regular }, { it.name.lowercase() })) else emptyList()
 
         return ReportModel(
             from = from, to = to, cyclesUsed = finished.size, cyclesRequested = options.cycles, include = inc,
@@ -143,7 +194,7 @@ object ReportPresenter {
             heaviness = heaviness, months = months, topSymptoms = top, heat = heat,
             painPerCycle = pain, painMedian = pain.map { it.maxPain }.sorted().let { if (it.isEmpty()) null else it[it.size / 2] },
             mood = mood, energy = energy, patterns = patterns, tempCycles = tempCycles, tempShifts = tempShifts,
-            notes = notes, contraception = contra, sexDays = sex, questions = options.questions.trim(), name = options.name.trim().take(80),
+            notes = notes, contraception = contra, sexDays = sex, medicines = meds, questions = options.questions.trim(), name = options.name.trim().take(80),
         )
     }
 

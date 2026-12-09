@@ -32,7 +32,10 @@ class ReportActions internal constructor(private val c: VmContext, private val m
         if (options.value == null) {
             // the open appointment questions, one per line; the sample question only when there are none
             val open = model()?.doctorQuestions?.let { com.nordinary.cyclus.presenter.DoctorQuestions.open(it) }.orEmpty()
-            options.value = ReportOptions(questions = if (open.isEmpty()) defaultQuestions else open.joinToString("\n") { "– ${it.text}" })
+            options.value = ReportOptions(
+                questions = if (open.isEmpty()) defaultQuestions else open.joinToString("\n") { "– ${it.text}" },
+                excludedMedicines = model()?.medicines.orEmpty().filter { it.kind.privateByDefault }.map { it.id }.toSet(),
+            )
             locale.value = com.nordinary.cyclus.i18n.AppLanguages.pdfDefault(uiLocale)
             // the name is remembered on this device only (encrypted DB, never exported)
             c.launch {
@@ -55,7 +58,7 @@ class ReportActions internal constructor(private val c: VmContext, private val m
         c.launch {
             try {
                 val pdf = withContext(Dispatchers.Default) {
-                    val r = ReportPresenter.build(m.snapshot, opts, m.muted, m.episodes) ?: return@withContext null
+                    val r = ReportPresenter.build(m.snapshot, opts, m.muted, m.episodes, m.medicines) ?: return@withContext null
                     val bytes = ReportPdf.render(app, r, locale, ReportPdf.paperFor(regionLocale))
                     // the file name in the PDF's language (not the app's), ASCII only for share targets
                     val name = ReportPdf.localized(app, locale).getString(R.string.tx_pdfName) + "-" + LocalDate.now() + ".pdf"

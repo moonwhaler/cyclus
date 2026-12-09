@@ -20,6 +20,8 @@ import com.nordinary.cyclus.core.CycleOverride
 import com.nordinary.cyclus.core.Day
 import com.nordinary.cyclus.core.DayLog
 import com.nordinary.cyclus.core.Episode
+import com.nordinary.cyclus.core.Medicine
+import com.nordinary.cyclus.core.Medicines
 import com.nordinary.cyclus.core.EpisodeKind
 import com.nordinary.cyclus.core.Flow
 import com.nordinary.cyclus.core.LhResult
@@ -45,6 +47,7 @@ import com.nordinary.cyclus.presenter.TodayUiState
 import com.nordinary.cyclus.presenter.WhyModel
 import com.nordinary.cyclus.presenter.WhyPresenter
 import com.nordinary.cyclus.sample.SampleScenario
+import com.nordinary.cyclus.sample.SampleMedicines
 import com.nordinary.cyclus.sample.SampleScenarios
 import com.nordinary.cyclus.store.CyclusRepository
 import com.nordinary.cyclus.surfaces.SystemSurfaces
@@ -100,7 +103,12 @@ data class AppModel(
     val userLogs: Map<Day, DayLog> = snapshot.data.logs,
     /** Records from other apps via Health Connect (day sheet source badges). */
     val healthSamples: List<HealthSample> = emptyList(),
+    /** The person's medicines, archived ones included. */
+    val medicines: List<Medicine> = emptyList(),
 ) {
+    /** Medicines that can be quick picks, and their ids. */
+    val pickableMedicines: List<Medicine> by lazy { Medicines.pickable(medicines, snapshot.today) }
+    val pickableIds: Set<String> by lazy { pickableMedicines.map { it.id }.toSet() }
     val logs: Map<Day, DayLog> get() = snapshot.data.logs
     /** „Fragen für die Ärztin“: read from the settings (a change never recomputes the engine). */
     val doctorQuestions: List<DoctorQuestion> by lazy { DoctorQuestions.from(settings) }
@@ -155,6 +163,7 @@ class AppViewModel(
     // ---- the store, read once and shared by the model, the Health Connect trigger and the lock (no duplicate queries)
     private val logs = repo.observeLogs().shareIn(scope, SharingStarted.Eagerly, 1)
     private val overrides = repo.observeOverrides().shareIn(scope, SharingStarted.Eagerly, 1)
+    private val medicines = repo.observeMedicines().shareIn(scope, SharingStarted.Eagerly, 1)
     /** All settings (the lock configuration in MainActivity reads these too). */
     val settings: SharedFlow<Map<String, String>> = repo.observeSettings().shareIn(scope, SharingStarted.Eagerly, 1)
 
@@ -191,16 +200,16 @@ class AppViewModel(
         val snapshot: CycleSnapshot, val today: TodayUiState, val insights: InsightsUiState, val why: WhyModel?,
         val mode: Mode, val showFertility: Boolean, val muted: Set<String>, val episode: Episode?,
         val logs: Map<Day, DayLog>, val samples: List<HealthSample>,
-        val overrides: Map<Day, CycleOverride>, val episodes: List<Episode>,
+        val overrides: Map<Day, CycleOverride>, val episodes: List<Episode>, val medicines: List<Medicine>,
     )
 
     private val computed = combine(
-        combine(logs, repo.observeHealthSamples()) { l, h -> l to h },
+        combine(logs, repo.observeHealthSamples(), medicines) { l, h, m -> Triple(l, h, m) },
         overrides, repo.observeEpisodes(),
         // bookkeeping (Health Connect tokens, last sync, PIN back-off, export counters …) never recomputes the engine
         settings.map { st -> st.filterKeys { it in ENGINE_KEYS } }.distinctUntilChanged(),
         todayFlow,
-    ) { (logs, samples), overrides, episodes, engine, today ->
+    ) { (logs, samples, medicines), overrides, episodes, engine, today ->
         val prefs = UserPrefs.from(engine)
         val mode = prefs.mode
         val showFert = prefs.showFertility
@@ -210,8 +219,8 @@ class AppViewModel(
         val effective = HealthMerge.effectiveLogs(logs, samples)
         val snap = CycleSnapshot.compute(CycleData(effective, overrides, today), mode, showFertilityInTrack = showFert, paused = episode != null)
         Computed(
-            snap, TodayPresenter.present(snap, episode?.kind, muted), InsightsPresenter.present(snap, muted), WhyPresenter.present(snap),
-            mode, showFert, muted, episode, logs, samples, overrides, episodes,
+            snap, TodayPresenter.present(snap, episode?.kind, muted), InsightsPresenter.present(snap, muted, medicines), WhyPresenter.present(snap),
+            mode, showFert, muted, episode, logs, samples, overrides, episodes, medicines,
         )
     }.flowOn(Dispatchers.Default)
 
@@ -221,13 +230,14 @@ class AppViewModel(
             mode = c.mode, showFertility = c.showFertility, muted = c.muted, activeEpisode = c.episode, settings = settings,
             episodes = c.episodes,
             showOnboarding = Onboarding.shouldShow(c.logs, c.overrides, c.episodes, settings),
-            userLogs = c.logs, healthSamples = c.samples,
+            userLogs = c.logs, healthSamples = c.samples, medicines = c.medicines,
         )
     }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val context = VmContext(scope, repo, app, errors, _messages)
     val privacy = PrivacyActions(context)
     val report = ReportActions(context) { model.value }
+    val medicine = MedicineActions(context) { model.value }
     val health = HealthActions(context, logs, overrides, settings) { model.value }
 
     init {
@@ -248,13 +258,15 @@ class AppViewModel(
         scope.launch(errors) { repo.updateLog(day, transform) }
     }
 
-    /** Quick-pick chip on Today: toggles that symptom, feeling or tag for today in one tap. */
+    /** Quick-pick chip on Today: toggles that symptom, feeling, tag or as-needed medicine (one dose) for today in one tap. */
     fun toggleQuickPick(key: String) {
-        val today = model.value?.snapshot?.today ?: return
+        val m = model.value ?: return
+        val today = m.snapshot.today
         updateLog(today) { l ->
             when (QuickPicks.kind(key)) {
                 QuickPicks.Kind.EMOTION -> l.copy(emotions = if (key in l.emotions) l.emotions - key else l.emotions + key)
                 QuickPicks.Kind.TAG -> l.copy(tags = if (key in l.tags) l.tags - key else l.tags + key)
+                QuickPicks.Kind.MEDICINE -> m.pickableMedicines.firstOrNull { it.id == QuickPicks.medicineId(key) }?.tap(today, l) ?: l
                 QuickPicks.Kind.SYMPTOM ->
                     if (key in l.symptoms) l.copy(symptoms = l.symptoms - key, symptomSeverity = l.symptomSeverity - key)
                     else l.copy(symptoms = l.symptoms + key)
@@ -262,7 +274,8 @@ class AppViewModel(
         }
     }
 
-    fun setQuickPicks(picks: List<String>) = setSetting(SettingKeys.QUICK_PICKS, QuickPicks.value(picks))
+    fun setQuickPicks(picks: List<String>) =
+        setSetting(SettingKeys.QUICK_PICKS, QuickPicks.value(picks, model.value?.pickableIds.orEmpty()))
 
     /** One writer for the appointment questions: every change reads the stored list, so card and sheet never race. */
     private val questionsLock = kotlinx.coroutines.sync.Mutex()
@@ -442,8 +455,10 @@ class AppViewModel(
             // the Today layout is a view preference, not data: it stays when another scenario is loaded
             val view = listOf(SettingKeys.TODAY_LAYOUT, SettingKeys.TODAY_RING, SettingKeys.QUICK_PICKS)
                 .mapNotNull { k -> repo.setting(k)?.let { k to it } }.toMap()
+            val (medicines, logs) = SampleMedicines.apply(s, today)
             repo.replaceAll(
-                logs = s.logs,
+                logs = logs,
+                medicines = medicines,
                 episodes = s.pausedSince?.let { listOf(Episode("demo-hbc", EpisodeKind.HORMONAL_CONTRACEPTION, it)) } ?: emptyList(),
                 // onboarding stays done: otherwise the empty moment inside the replace brings it back
                 settings = mapOf(Onboarding.DONE to "1", Consent.KEY to Consent.confirm(null, System.currentTimeMillis())) +

@@ -4,6 +4,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.nordinary.cyclus.R
 import androidx.compose.ui.res.stringResource
 import com.nordinary.cyclus.presenter.LogGroup
+import com.nordinary.cyclus.core.Medicine
+import com.nordinary.cyclus.core.Medicines
+import com.nordinary.cyclus.ui.medicines.DoseSheet
+import com.nordinary.cyclus.ui.medicines.MedicineSheet
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -109,6 +113,9 @@ fun LogSheet(
     onUpdate: ((DayLog) -> DayLog) -> Unit,
     /** Optional sections the person has used recently ([LogGroup.used]); they open by themselves. */
     used: Set<LogGroup> = emptySet(),
+    /** The person's medicines; the sheet shows those that fit [day] ([Medicines.forDay]). */
+    medicines: List<Medicine> = emptyList(),
+    onAddMedicine: (Medicine) -> Unit = {},
     onDone: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -156,12 +163,13 @@ fun LogSheet(
 
             // optional sections: open when the person uses them (or this day has a value), the rest under „Weitere Angaben“
             val optional = buildList {
-                add(LogGroup.MORE_SYMPTOMS); add(LogGroup.PAIN); add(LogGroup.FEELINGS)
+                add(LogGroup.MORE_SYMPTOMS); add(LogGroup.PAIN); add(LogGroup.MEDICINE); add(LogGroup.FEELINGS)
                 add(LogGroup.ENERGY); add(LogGroup.SLEEP); add(LogGroup.LIBIDO)
                 if (!conceive) { add(LogGroup.DISCHARGE); add(LogGroup.TEMPERATURE) }
                 add(LogGroup.TAGS); add(LogGroup.NOTE)
             }
-            val open = optional.filter { it in used || it.has(log, pinned) }
+            val dayMedicines = remember(medicines, day, today, log.medicines) { Medicines.forDay(medicines, day, today, log) }
+            val open = optional.filter { it in used || it.has(log, pinned) || (it == LogGroup.MEDICINE && dayMedicines.any { m -> m.isActiveOn(day) }) }
             val folded = optional - open.toSet()
             @Composable fun section(g: LogGroup) = when (g) {
                 LogGroup.MORE_SYMPTOMS -> Group(fmt.s("moreSym")) {
@@ -170,6 +178,7 @@ fun LogSheet(
                     }
                 }
                 LogGroup.PAIN -> PainGroup(log, fmt, onUpdate)
+                LogGroup.MEDICINE -> MedicineGroup(dayMedicines, day, today, log, fmt, onUpdate, onAddMedicine)
                 LogGroup.FEELINGS -> Group(fmt.s("feelings")) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (e in Catalog.EMOTIONS) CyclusChip(fmt.item(e), e in log.emotions, {
@@ -224,6 +233,45 @@ private fun Group(label: String, hint: String? = null, content: @Composable () -
         SectionLabel(label) { if (hint != null) Text(hint, fontSize = 13.sp, color = Cyclus.colors.ink2) }
         content()
     }
+}
+
+/**
+ * As needed: a tap ticks one dose, a long press sets the number. Regular: ticked on the days it runs; unticking marks
+ * the day as missed.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MedicineGroup(
+    medicines: List<Medicine>, day: Day, today: Day, log: DayLog, fmt: Fmt,
+    onUpdate: ((DayLog) -> DayLog) -> Unit, onAdd: (Medicine) -> Unit,
+) = Group(fmt.s("inc_meds")) {
+    var dosesFor by rememberSaveable(day) { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val setDoses = stringResource(R.string.med_set_doses)
+    val daily = stringResource(R.string.med_daily)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (m in medicines) {
+            val doses = log.medicines[m.id]
+            if (m.regular) {
+                val running = m.isActiveOn(day)
+                CyclusChip(if (running) "${m.name} · $daily" else m.name, m.takenOn(day, log), { onUpdate { m.tap(day, it) } })
+            } else {
+                CyclusChip(
+                    if ((doses ?: 0) > 1) "${m.name} ×$doses" else m.name, (doses ?: 0) >= 1,
+                    { onUpdate { m.tap(day, it) } },
+                    onLongClick = { dosesFor = m.id }, longClickLabel = setDoses,
+                )
+            }
+        }
+        CyclusChip(stringResource(R.string.med_add), false, { adding = true }, suggested = true)
+    }
+    medicines.firstOrNull { it.id == dosesFor }?.let { m ->
+        DoseSheet(m.name, log.medicines[m.id] ?: 1, fmt, onSet = { n ->
+            onUpdate { l -> l.copy(medicines = l.medicines + (m.id to n)) }
+            dosesFor = null
+        }, onDismiss = { dosesFor = null })
+    }
+    if (adding) MedicineSheet(null, today, fmt, onSave = { onAdd(it); adding = false }, onDismiss = { adding = false })
 }
 
 @Composable
@@ -286,7 +334,7 @@ private fun BbtGroup(label: String, hint: String, log: DayLog, fmt: Fmt, onUpdat
 }
 
 @Composable
-private fun StepButton(symbol: String, label: String, onClick: () -> Unit) {
+internal fun StepButton(symbol: String, label: String, onClick: () -> Unit) {
     val c = Cyclus.colors
     Box(
         Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(c.surface).border(1.dp, c.line, RoundedCornerShape(22.dp))
@@ -415,7 +463,8 @@ private fun DrawScope.drawRegion(r: Region, s: Float, color: Color, stroke: Stro
 private val BBT_RANGE = 34.0..43.0
 
 private fun groupLabel(g: LogGroup, fmt: Fmt) = when (g) {
-    LogGroup.MORE_SYMPTOMS -> fmt.s("moreSym"); LogGroup.PAIN -> fmt.s("painL"); LogGroup.FEELINGS -> fmt.s("feelings")
+    LogGroup.MORE_SYMPTOMS -> fmt.s("moreSym"); LogGroup.PAIN -> fmt.s("painL"); LogGroup.MEDICINE -> fmt.s("inc_meds")
+    LogGroup.FEELINGS -> fmt.s("feelings")
     LogGroup.ENERGY -> fmt.s("energy"); LogGroup.SLEEP -> fmt.s("sleep"); LogGroup.LIBIDO -> fmt.s("libido")
     LogGroup.DISCHARGE -> fmt.s("discharge"); LogGroup.TEMPERATURE -> fmt.s("tempL"); LogGroup.TAGS -> fmt.s("tags")
     LogGroup.NOTE -> fmt.s("note")

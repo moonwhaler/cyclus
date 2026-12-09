@@ -215,7 +215,7 @@ Mapped to HealthKit `.contraceptive` / `.pregnancy` / `.lactation` where a type 
 | Device backup | Sealed snapshot (`.cyclus` mode 2), never the database | Platform backup | **End-to-end only** (D5 revised): Android E2E/device-to-device transport; iOS key only in iCloud Keychain. "Device only" toggle | Restores only on the same platform; cross-platform moves use the passphrase export |
 | Encrypted export `.cyclus` | Everything | User-chosen location | Default export format | Safe at rest if passphrase strong |
 | Plain CSV export | Everything chosen | User-chosen location | Secondary option behind a warning | Largest leak vector; warning copy |
-| Doctor Visit Pack PDF | Chosen sections | Rendered in memory, shared via share sheet | Sexual activity, contraception, notes **excluded** by default | Watermark; metadata stripped |
+| Doctor Visit Pack PDF | Chosen sections | Rendered in memory, shared via share sheet | Sexual activity, contraception, notes **excluded** by default; medicines for mood unticked | Watermark; metadata stripped |
 | Quick actions (QS tile / Control, icon shortcut, widget buttons) | Open the app at the Log sheet / log period start | App process, after device unlock + app lock | Icon shortcut **off** by default; no Siri/Spotlight suggestions | Nothing is written outside the app UI |
 | Spotlight / donations | — | — | None | — |
 | Feedback mail | Whatever the user writes | Developer inbox | User-initiated | Privacy policy covers it; delete ≤ 90 d |
@@ -244,7 +244,7 @@ Tabs: Today · Calendar · Insights   (iOS: Liquid Glass tab bar · Android: nav
 │   └── floating "Log" → Log sheet
 ├── Calendar: month grid, selected day's detail inline (Edit, Period start), legend
 └── Insights: patterns summary → Patterns screen · Doctor Visit Pack → builder → PDF preview → share · stats & charts · history
-Settings (pushed): Appearance · Language · Goal (track cycle / trying to conceive) · Fertile window · Life stage · Notifications · Privacy · About Cyclus (§7.15) · intended purpose
+Settings (pushed): Appearance · Language · Goal (track cycle / trying to conceive) · Fertile window · Life stage · My medicines (§7.3) · Notifications · Privacy · About Cyclus (§7.15) · intended purpose
 Privacy (pushed): Where your data is · Protection (App lock, PIN, Lock after, …) · Visibility · Health store · Backups (Device only, Export, Import) · Legal · Erase everything
 Full-screen gates: app lock · store error · restore · notice consent (§7.1)
 ```
@@ -404,7 +404,7 @@ Every step after the welcome has a back arrow (and system back) to the step the 
 | Patterns found (link) | on | once patterns exist |
 | This week | library | always |
 
-A quiet "Customize" link at the bottom opens edit mode in place: ring size, every card that isn't hidden (whether or not it applies today, with a one-line hint such as "Trying to conceive only …"), a drag handle and an eye per card, the "Add a card" library and "Reset to default". Nothing is ever deleted, only hidden. Not cards and never hideable: the one-time reminder offer, "Why this window?" and the "Not for birth control" line whenever fertility is shown. **Coming up** lists up to four rows in date order (pre-period days, fertile window, estimated ovulation, next period as "around X · possible: A–B", and the next backup or "later than usual" reminder if notifications are on; daily reminders and ones that only echo a row are left out); a row stays while its end is today or later and reads "now until X" once it has begun; a tap opens that day in the calendar. **This week** shows three days back, today and three ahead with the calendar's cell rules; a tap opens the day in the calendar (next to Today on wide screens). **Your quick picks**: up to 8 symptoms, feelings or tags, in the order picked; they are Today's one-tap chips and the symptom ones form the log sheet's "Quick picks" row. **Steps 2–3** (owner decisions 2026-11-23) add five cards, all in the library by default and none while paused: **Cycle vs. usual** (from 2 cycles: "Cycle day N · usually A–B days" on a track with the usual band, today's dot and the period; the last cycle "within your usual range / shorter than usual / longer than usual", left out when it lies outside 15–90 days; the period against the typical length; a tap opens Insights). **Temperature curve** (the Insights chart of this cycle; only with fertility shown and ≥ 3 temperatures). **Mood & energy** (≥ 3 entries in the last 7 days: a dot per mood/energy entry on the 1–5 scale and, where at least 2 other finished cycles have a value at the same cycle day, a faint line at their mean; a tap opens the day in the calendar). **Questions for your doctor** (the person's own list, never generated from data: up to 3 open questions to tick off on the card, a sheet to add, edit, delete and clear the done ones; ≤ 30 open, ≤ 300 characters; stored encrypted and carried in exports, merged by id; the open ones prefill the Doctor Visit Pack's questions). **Cycle phase** (wording per §9.3: no "follicular"/"luteal", ovulation words only with fertility shown. With fertility shown: Period / Before ovulation / Around ovulation / After ovulation; with fertility hidden, relative to the period only: Period / After your period / Pre-period window (from the same day as the pre-period card and ring). One neutral line each: "The uterine lining is shed; oestrogen and progesterone are low." / "Oestrogen rises while a follicle matures." / "An LH surge triggers ovulation. Estimated, not certain." / "Progesterone is raised; before the period both hormones fall." / "Your period is over; oestrogen gradually rises again." / "Hormone levels fall before your period; many people notice changes then."; up to two of the person's own patterns for the current window (period, the 7 days before it, mid-cycle) and "General information, not a diagnosis."; with fertility hidden the card adds "Not for birth control" itself).
+A quiet "Customize" link at the bottom opens edit mode in place: ring size, every card that isn't hidden (whether or not it applies today, with a one-line hint such as "Trying to conceive only …"), a drag handle and an eye per card, the "Add a card" library and "Reset to default". Nothing is ever deleted, only hidden. Not cards and never hideable: the one-time reminder offer, "Why this window?" and the "Not for birth control" line whenever fertility is shown. **Coming up** lists up to four rows in date order (pre-period days, fertile window, estimated ovulation, next period as "around X · possible: A–B", and the next backup or "later than usual" reminder if notifications are on; daily reminders and ones that only echo a row are left out); a row stays while its end is today or later and reads "now until X" once it has begun; a tap opens that day in the calendar. **This week** shows three days back, today and three ahead with the calendar's cell rules; a tap opens the day in the calendar (next to Today on wide screens). **Your quick picks**: up to 8 symptoms, feelings, tags or as-needed medicines, in the order picked; they are Today's one-tap chips and the symptom ones form the log sheet's "Quick picks" row. A medicine quick pick (`med:<id>`, only as-needed and not archived) adds or removes one dose for today; a newly added as-needed medicine becomes a quick pick while there is room. **Steps 2–3** (owner decisions 2026-11-23) add five cards, all in the library by default and none while paused: **Cycle vs. usual** (from 2 cycles: "Cycle day N · usually A–B days" on a track with the usual band, today's dot and the period; the last cycle "within your usual range / shorter than usual / longer than usual", left out when it lies outside 15–90 days; the period against the typical length; a tap opens Insights). **Temperature curve** (the Insights chart of this cycle; only with fertility shown and ≥ 3 temperatures). **Mood & energy** (≥ 3 entries in the last 7 days: a dot per mood/energy entry on the 1–5 scale and, where at least 2 other finished cycles have a value at the same cycle day, a faint line at their mean; a tap opens the day in the calendar). **Questions for your doctor** (the person's own list, never generated from data: up to 3 open questions to tick off on the card, a sheet to add, edit, delete and clear the done ones; ≤ 30 open, ≤ 300 characters; stored encrypted and carried in exports, merged by id; the open ones prefill the Doctor Visit Pack's questions). **Cycle phase** (wording per §9.3: no "follicular"/"luteal", ovulation words only with fertility shown. With fertility shown: Period / Before ovulation / Around ovulation / After ovulation; with fertility hidden, relative to the period only: Period / After your period / Pre-period window (from the same day as the pre-period card and ring). One neutral line each: "The uterine lining is shed; oestrogen and progesterone are low." / "Oestrogen rises while a follicle matures." / "An LH surge triggers ovulation. Estimated, not certain." / "Progesterone is raised; before the period both hormones fall." / "Your period is over; oestrogen gradually rises again." / "Hormone levels fall before your period; many people notice changes then."; up to two of the person's own patterns for the current window (period, the 7 days before it, mid-cycle) and "General information, not a diagnosis."; with fertility hidden the card adds "Not for birth control" itself).
 States:
 | State | Ring centre | Subtitle |
 |---|---|---|
@@ -419,9 +419,12 @@ States:
 
 ### 7.3 Log sheet
 - Presented as a `.sheet` with detents `.medium` / `.large`. Date header with ‹ › arrows; swipe between days.
-- **Stable section order:** Flow → Pinned → Suggested → Symptoms → Pain → Mood & energy → Sleep → Discharge → Sex (hidden unless enabled) → Temperature → Tags → Note.
+- **Stable section order:** Flow → Pinned → Suggested → Symptoms → Pain → Medicines → Mood & energy → Sleep → Discharge → Sex (hidden unless enabled) → Temperature → Tags → Note.
 - **Pinned row** (UI label "Quick picks" / "Quick picks"; "Pinned" was unclear): user-chosen (default: Cramps, Headache, Tired, Bloating). Fixed positions → muscle memory.
 - **Suggested row:** separate, up to 4 chips, "Often logged around this time". Never reorders other sections.
+- **Medicines** (optional section): open when the day has entries, when the section was used in the last 120 days, or when an every-day medicine runs that day; otherwise under "More". Chips: the loggable as-needed medicines, every-day ones running that day (pre-ticked, marked "daily") and any medicine with an entry that day. A tap ticks an as-needed medicine (1 dose); a long press sets the doses (1–20, chip label "×N"). Unticking an every-day medicine marks that day as missed (stored as 0 doses). "+ Add medicine" opens the add sheet.
+- **My medicines** (Settings › More): the person's own list, entered once and then ticked. No built-in drug database (names differ by country). Add sheet: name including strength (≤ 60 characters, e.g. "Ibuprofen 400"), an optional type from a fixed, translated list (pain and cramps, hormones (not birth control), fertility treatment, thyroid, mood (e.g. antidepressants), iron and supplements, allergy, antibiotic, other) and the kind, fixed at creation: **as needed** (ticked per day) or **every day** (start date, optional end date; counts as taken on every day in range). The sheet says that hormonal birth control has its own setting (the contraception episode, §2.2). Groups: Every day / As needed / Archived (folded). Row menu: Edit (name, type; for every-day ones also the start); **Change dose** (every day: the old entry ends the day before the chosen date and a copy with the new name starts that day, or it is renamed in place if it started that same day; as needed: the old one is archived and the new one takes its quick pick); Stop taking (every day: last day via a date picker); Archive / Restore (archiving a running every-day medicine ends it today; archived ones leave the quick picks and the log sheet and keep their history); Delete with history (the confirmation names the number of days; all its entries are removed, days left empty are deleted).
+- Medicines never change predictions, never feed the pattern engine (§11.7) and don't make a day *observed*.
 - **"Nothing else today"** button at the bottom marks the day as *observed*, which the pattern engine needs (§11.7). It is **explicit only**, never auto-set on save, because an absent entry ≠ no symptom. Dismissing with "Done" without it leaves unlogged symptoms *unknown*.
 - Save is implicit: every change persists immediately. A "Done" button dismisses. The success haptic fires once.
 - Edits on past days show "Edited" in the day detail. Undo is via the toast.
@@ -430,6 +433,7 @@ States:
 ### 7.4 Calendar
 - Month grid (Monday first), swipe or ‹ › between months, today ringed. Day cell: number; bleeding = filled `period` circle; spotting = outline; predicted period = dashed outline; pre-period days = dashed underline; fertile tiers = tint + dot pattern, ◎ ovulation, ✦ peak; logged-anything = small dot.
 - **Tap a day → its detail appears inline under the grid** (today selected at first): entries with source badges for health-store values, "Edit" (Log sheet for that day), "Period start" (past/today).
+- Medicines appear in the day detail only (no marks in the grid): one row such as "Ibuprofen 400 ×2, Levothyroxine 50 µg · daily" ("· missed" for a missed day); every-day medicines only on days up to today.
 - Long-press a day (or the accessibility action) → "Mark as period start" / "Not a period start" (override).
 - Legend card at the bottom. Today's This week / Coming up cards open the calendar on a given day.
 - Screenshots: `screens/android/05-calendar-*.png`.
@@ -443,9 +447,10 @@ States:
    - Pain: line of max daily pain, period days shaded.
    - Temperature: BBT (logged) and wrist temperature (from Apple Watch) as separate series with gaps shown. A coverline and "temperature rise" marker appear where the shift detector (§11.6) fires (fertility flag on).
    - Conceive (fertility flag on): ovulation day per cycle (dot + 80% range bar), luteal length per cycle, first positive LH test vs estimated ovulation.
-3. **Cycle history:** list rows (start date, length, period length, mini heatmap). Tap → Cycle detail.
-4. **Doctor Visit Pack** entry card.
-5. (v1.5) **Patterns** section with InsightCards.
+3. **Cycle history:** list rows (start date, length, period length, mini heatmap; the every-day medicines that ran in that cycle). Tap → Cycle detail.
+4. **Medicines** card (when there is data, right above the Doctor Visit Pack entry): per as-needed medicine "This cycle: N days · N doses" and, when at least 2 of the last 6 finished cycles end after its first use (cycles before it don't count), "Earlier cycles: A–B days"; per every-day medicine "since <date>" and the missed days this cycle. Note below: counts only, Cyclus doesn't link medicines to symptoms or cycle changes.
+5. **Doctor Visit Pack** entry card.
+6. (v1.5) **Patterns** section with InsightCards.
 
 ### 7.6 Cycle detail
 Header: dates, length, period length, episode badges. Day strip with logs. Actions: "Exclude from predictions" (with reason: missed log / illness / medication / other), "Merge with next" / "Split".
@@ -453,14 +458,15 @@ Header: dates, length, period length, episode badges. Day strip with logs. Actio
 ### 7.7 Doctor Visit Pack
 **Builder** (one screen):
 - Range: last 3 / 6 / 12 cycles / custom.
-- Include toggles: Bleeding calendar ✓, Cycle & period lengths ✓, Symptoms ✓, Pain ✓, Mood/energy ✓, Temperature ☐, Notes ☐, Contraception ☐, Sexual activity ☐.
+- Include toggles: Bleeding calendar ✓, Cycle & period lengths ✓, Symptoms ✓, Pain ✓, Medicines ✓, Mood/energy ✓, Temperature ☐, Notes ☐, Contraception ☐, Sexual activity ☐.
+- Under Medicines: one checkbox per medicine with data in the range; medicines for mood start unticked (the screen says so).
 - "Questions for my appointment" (free text list, optional).
 - Output language: any of the nine app languages (independent of the UI; starts in the app language, else English).
 
 **PDF** (A4 / US Letter by locale):
 | Page | Content |
 |---|---|
-| 1 Summary | Name field left blank for handwriting (we store no name). Date range; cycles: n, length median & range, period length median & range, longest/shortest. Bleeding heaviness distribution. Top symptoms by frequency. Max pain by cycle. **Reference box:** "FIGO 2018 normal limits: frequency 24–38 days, duration ≤ 8 days, variation ≤ 7–9 days." User values are shown neutrally, never flagged. |
+| 1 Summary | Name field left blank for handwriting (Cyclus stores no name). Date range; cycles: n, length median & range, period length median & range, longest/shortest. Bleeding heaviness distribution. Top symptoms by frequency. Max pain by cycle. **Reference box:** "FIGO 2018 normal limits: frequency 24–38 days, duration ≤ 8 days, variation ≤ 7–9 days." User values are shown neutrally, never flagged. **Medicines** (if included, after the reference box): every day → name, type, date range ("– ongoing"), missed days; as needed → days and doses per finished cycle; "No entries" when nothing is recorded. |
 | 2 Bleeding calendar | Month grids with flow levels (pattern + shade, grayscale-printable) |
 | 3 Symptoms & pain | Heatmap relative to period start; pain chart |
 | 4 Notes & questions | If included |
@@ -635,6 +641,10 @@ Address the user with informal **„du“** throughout (gender-neutral, standard
 | Tags | Stichworte |
 | Nothing else today | Sonst nichts heute |
 | Not for birth control. | Nicht zur Verhütung geeignet. |
+| Medicines | Medikamente |
+| My medicines | Meine Medikamente |
+| As needed | Bei Bedarf |
+| Change dose | Dosis ändern |
 
 **Other languages (2026-11-23).** Informal address everywhere (tu / tú / tu / tu). Feelings are nouns (FR *Tristesse*, ES *Tristeza*, PT *Tristeza*, IT *Tristezza*), so sentences that insert an item ("%1$s more often …") never need gender agreement; scale changes use invariable phrases (FR *en baisse / en hausse*, ES *en descenso / en aumento*, PT *em baixa / em alta*, IT *in calo / in aumento*). French uses non-breaking spaces before : ; ! ? » and after « (added by the exporter).
 
@@ -650,6 +660,10 @@ Address the user with informal **„du“** throughout (gender-neutral, standard
 | Patterns | Tendances | Patrones | Padrões | Andamenti |
 | Quick picks | Sélection rapide | Selección rápida | Seleção rápida | Selezione rapida |
 | Not for birth control. | Pas adapté à la contraception. | No sirve como anticonceptivo. | Não serve como contraceção. | Non adatto alla contraccezione. |
+| Medicines | Médicaments | Medicamentos | Medicamentos | Farmaci |
+| My medicines | Mes médicaments | Mis medicamentos | Os meus medicamentos | I miei farmaci |
+| As needed | Si besoin | Si es necesario | Quando necessário | Al bisogno |
+| Change dose | Changer de dosage | Cambiar dosis | Alterar dose | Cambia dosaggio |
 
 **Polish, Czech, Croatian (2026-11-24).** Informal address (ty / ty / ti). These languages mark gender in past-tense verbs and many adjectives, so copy for the reader uses the present tense, passive or impersonal forms ("zanotowano", "zapsáno", "zabilježeno"; "Rozumiem", "Rozumím", "Razumijem" in the notice checkbox), never a gendered form. Feelings are nouns (*Smutek*, *Smutek*, *Tuga*); scale changes are nouns after a colon (*Nastrój: spadek …*, *Nálada: pokles …*, *Raspoloženje: pad …*). Nouns after a number take the form the number requires (PL *1 dzień, 2 dni, 5 dni*; CS *1 den, 2 dny, 5 dní*; HR *1 dan, 2 dana, 21 dan*): plural resources where the app has them, otherwise an inline marker `{N|one:…|few:…|many:…|other:…}` that `Fmt` resolves with the locale's CLDR rules, or a "label: number" phrasing. A one-letter word (w, z, i, a, o, u, v, k, s) never ends a line (non-breaking space, added by the exporter). Croatian quotes „…”, Czech „…“, Polish „…”.
 
@@ -665,6 +679,10 @@ Address the user with informal **„du“** throughout (gender-neutral, standard
 | Patterns | Wzorce | Vzorce | Obrasci |
 | Quick picks | Szybkie wybory | Rychlé volby | Brzi odabiri |
 | Not for birth control. | Nie do antykoncepcji. | Není to antikoncepce. | Nije za kontracepciju. |
+| Medicines | Leki | Léky | Lijekovi |
+| My medicines | Moje leki | Moje léky | Moji lijekovi |
+| As needed | W razie potrzeby | Podle potřeby | Po potrebi |
+| Change dose | Zmień dawkę | Změnit dávku | Promijeni dozu |
 
 ---
 
@@ -718,6 +736,7 @@ struct LocalDate: Codable, Hashable, Comparable, Sendable { // civil date, no ti
     var sex: SexEntry?               // protected: Bool?
     var bbt: Measurement<UnitTemperature>?
     var tagIDs: [UUID]
+    var medicines: [String: Int]     // medicine id → doses (as needed 1...20; every day: 0 = missed)
     var note: String?
     var observedComplete: Bool       // "Nothing else today"
     var updatedAt: Date
@@ -726,6 +745,13 @@ struct LocalDate: Codable, Hashable, Comparable, Sendable { // civil date, no ti
 @Model final class CycleOverride { var date: LocalDate; var kind: Kind } // .isStart / .notStart / .exclude(reason)
 @Model final class Episode { var id: UUID; var kind: EpisodeKind; var start: LocalDate; var end: LocalDate? }
 @Model final class Tag { var id: UUID; var name: String; var symbol: String?; var archived: Bool }
+@Model final class Medicine {       // the person's own list
+    var id: UUID; var name: String   // as written, strength included, ≤ 60 characters
+    var type: String?                // pain, hormones, fertility, thyroid, mood, supplement, antihistamine, antibiotic, other
+    var regular: Bool                // true: every day from start to end; false: as needed
+    var start: LocalDate?; var end: LocalDate?   // every day only; end nil = ongoing
+    var archived: Bool; var updatedAt: Date
+}
 @Model final class HealthLink {      // local ↔ HealthKit
     var localKey: String             // "\(date)|\(field)"
     var syncIdentifier: String       // "cyclus:\(localKey)"
@@ -740,7 +766,8 @@ struct LocalDate: Codable, Hashable, Comparable, Sendable { // civil date, no ti
 @Model final class Profile { var birthYear: Int?; var unitsTemperature: UnitChoice; var preferences: Data }
 ```
 - Cycles are **derived**, not stored (recomputed in < 50 ms for 10 years; cached in memory).
-- Schema versioning via SQLDelight migrations (`verifyMigrations`), currently schema v2 (Health Connect links). Every schema change ships with a migration test (§12.1). Settings are key/value rows; which keys travel in exports is defined in `SettingKeys` (user prefs vs device bookkeeping).
+- Schema versioning via SQLDelight migrations (`verifyMigrations`); the schema is at v3 (v2: Health Connect links; v3: medicines, migration `2.sqm`). Every schema change ships with a migration test (§12.1). Settings are key/value rows; which keys travel in exports is defined in `SettingKeys` (user prefs vs device bookkeeping).
+- **Medicines** (schema v3): tables `medicine(id TEXT PK, name, type, regular, start_day, end_day, archived, updated_at)` and `day_medicine(day, medicine_id, doses, PK(day, medicine_id))`. `DayLog.medicines` is a day child like symptoms, so the per-day `updatedAt` merge applies to it; `isObserved` ignores it. Unknown type keys from a newer app are kept and read as "other". Medicines never feed predictions or the pattern engine. Erase deletes both tables.
 
 ### 11.4 Health store sync (shared rules; HealthKit naming from the first draft, Health Connect equivalents in ANDROID_PLAN §6.1)
 

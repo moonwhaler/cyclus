@@ -1,0 +1,18 @@
+-- v2 -> v3: medicines (the person's own list) and per-day medicine entries. Existing data is untouched.
+CREATE TABLE medicine (
+    id TEXT NOT NULL PRIMARY KEY,   -- UUID
+    name TEXT NOT NULL,             -- as the person wrote it, strength included ("Ibuprofen 400")
+    type TEXT,                      -- pain | hormones | fertility | thyroid | mood | supplement | antihistamine | antibiotic | other; unknown values read as other
+    regular INTEGER NOT NULL DEFAULT 0, -- 1: taken every day from start_day to end_day; 0: as needed
+    start_day INTEGER,              -- regular only
+    end_day INTEGER,                -- regular only; null = ongoing
+    archived INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL     -- epoch millis; the newer one wins on merge import
+);
+
+CREATE TABLE day_medicine (
+    day INTEGER NOT NULL,
+    medicine_id TEXT NOT NULL,
+    doses INTEGER NOT NULL,         -- as needed: 1..20; regular: 0 = missed that day
+    PRIMARY KEY (day, medicine_id)
+);

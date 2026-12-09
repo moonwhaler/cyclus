@@ -368,6 +368,7 @@
     <string name="tx_inc_lengths">Długość cyklu i okresu</string>
     <string name="tx_inc_sym">Objawy</string>
     <string name="tx_inc_pain">Ból</string>
+    <string name="tx_inc_meds">Leki</string>
     <string name="tx_inc_mood">Nastrój i energia</string>
     <string name="tx_inc_temp">Temperatura</string>
     <string name="tx_inc_notes">Notatki</string>

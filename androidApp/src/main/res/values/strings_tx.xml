@@ -368,6 +368,7 @@
     <string name="tx_inc_lengths">Cycle and period lengths</string>
     <string name="tx_inc_sym">Symptoms</string>
     <string name="tx_inc_pain">Pain</string>
+    <string name="tx_inc_meds">Medicines</string>
     <string name="tx_inc_mood">Mood and energy</string>
     <string name="tx_inc_temp">Temperature</string>
     <string name="tx_inc_notes">Notes</string>

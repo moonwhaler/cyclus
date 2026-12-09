@@ -309,4 +309,75 @@
     <string name="on_phone_s_open">Šifrirano. Ključ je u hardverskoj pohrani ključeva i nikad ne napušta ovaj uređaj.</string>
     <string name="privacy_policy">Pravila o privatnosti</string>
     <string name="privacy_policy_s">Otvara se u pregledniku</string>
+    <string name="med_add">+ Dodaj lijek</string>
+    <string name="med_daily">svaki dan</string>
+    <string name="med_missed">propušteno</string>
+    <string name="med_set_doses">Postavi broj doza</string>
+    <string name="med_doses_title">Koliko doza?</string>
+    <string name="med_add_title">Dodaj lijek</string>
+    <string name="med_edit_title">Uredi lijek</string>
+    <string name="med_name">Naziv i jačina</string>
+    <string name="med_name_ph">npr. Ibuprofen 400</string>
+    <string name="med_type">Za što je?</string>
+    <string name="med_kind">Kako ga uzimaš?</string>
+    <string name="med_kind_needed">Po potrebi</string>
+    <string name="med_kind_regular">Svaki dan</string>
+    <string name="med_start">Od</string>
+    <string name="med_contra_hint">Hormonska kontracepcija ima vlastitu postavku u Postavkama kako bi je predviđanja uzela u obzir.</string>
+    <string name="med_save">Spremi</string>
+    <string name="med_screen_title">Moji lijekovi</string>
+    <string name="med_screen_sub">Za zapise i sažetak za liječnika</string>
+    <string name="med_empty">Dodaj svoje lijekove jednom. Zatim je dovoljan jedan dodir pri unosu.</string>
+    <string name="med_group_archived">Arhivirani</string>
+    <string name="med_since">od %1$s</string>
+    <string name="med_change">Promijeni dozu</string>
+    <string name="med_change_body">Trenutačni završava dan prije, novi počinje tog dana. Povijest ostaje nepromijenjena.</string>
+    <string name="med_change_body_needed">Trenutačni se arhivira s poviješću; od sada se koristi novi.</string>
+    <string name="med_from">Od</string>
+    <string name="med_end">Završi uzimanje</string>
+    <string name="med_end_title">Posljednji dan uzimanja</string>
+    <string name="med_archive">Arhiviraj</string>
+    <string name="med_unarchive">Vrati</string>
+    <string name="med_delete">Izbriši s poviješću</string>
+    <string name="med_delete_title">Izbrisati %1$s?</string>
+    <string name="med_this_cycle">Ovaj ciklus: %1$s</string>
+    <string name="med_earlier">Raniji ciklusi: %1$s</string>
+    <string name="med_insights_note">Brojevi iz tvojih zapisa. Cyclus ne povezuje lijekove sa simptomima ni s promjenama ciklusa.</string>
+    <string name="med_type_pain">Bol i grčevi</string>
+    <string name="med_type_hormones">Hormoni (ne kontracepcija)</string>
+    <string name="med_type_fertility">Liječenje neplodnosti</string>
+    <string name="med_type_thyroid">Štitnjača</string>
+    <string name="med_type_mood">Raspoloženje (npr. antidepresivi)</string>
+    <string name="med_type_supplement">Željezo i dodaci</string>
+    <string name="med_type_antihistamine">Alergija</string>
+    <string name="med_type_antibiotic">Antibiotik</string>
+    <string name="med_type_other">Ostalo</string>
+    <string name="rep_med_cycles">Dani po ciklusu: %1$s</string>
+    <string name="rep_med_doses">doze: %1$s</string>
+    <string name="rep_med_private">Lijekovi za raspoloženje u početku nisu označeni.</string>
+    <plurals name="med_days">
+        <item quantity="one">%1$d dan</item>
+        <item quantity="few">%1$d dana</item>
+        <item quantity="other">%1$d dana</item>
+    </plurals>
+    <plurals name="med_doses">
+        <item quantity="one">%1$d doza</item>
+        <item quantity="few">%1$d doze</item>
+        <item quantity="other">%1$d doza</item>
+    </plurals>
+    <plurals name="med_days_range">
+        <item quantity="one">%1$d–%2$d dan</item>
+        <item quantity="few">%1$d–%2$d dana</item>
+        <item quantity="other">%1$d–%2$d dana</item>
+    </plurals>
+    <plurals name="med_missed_days">
+        <item quantity="one">propušteni dani: %1$d</item>
+        <item quantity="few">propušteni dani: %1$d</item>
+        <item quantity="other">propušteni dani: %1$d</item>
+    </plurals>
+    <plurals name="med_delete_days">
+        <item quantity="one">Lijek i njegovi unosi bit će izbrisani. Dana s unosima: %1$d. Ne može se poništiti.</item>
+        <item quantity="few">Lijek i njegovi unosi bit će izbrisani. Dana s unosima: %1$d. Ne može se poništiti.</item>
+        <item quantity="other">Lijek i njegovi unosi bit će izbrisani. Dana s unosima: %1$d. Ne može se poništiti.</item>
+    </plurals>
 </resources>

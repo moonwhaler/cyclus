@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.nordinary.cyclus.core.Catalog
 import com.nordinary.cyclus.core.Day
+import com.nordinary.cyclus.core.Medicine
 import com.nordinary.cyclus.i18n.Fmt
 import com.nordinary.cyclus.presenter.CalendarCell
 import com.nordinary.cyclus.presenter.QuickPicks
@@ -285,12 +286,13 @@ fun TodayEditor(
     }
 }
 
-/** „Deine Schnellauswahl“: up to 8 symptoms, feelings or tags, in the order picked; saved on every tap. */
+/** „Deine Schnellauswahl“: up to 8 symptoms, feelings, tags or [medicines] (as needed), in the order picked; saved on every tap. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun QuickPicksSheet(current: List<String>, fmt: Fmt, onChange: (List<String>) -> Unit, onDismiss: () -> Unit) {
+fun QuickPicksSheet(current: List<String>, fmt: Fmt, onChange: (List<String>) -> Unit, medicines: List<Medicine> = emptyList(), onDismiss: () -> Unit) {
     val c = Cyclus.colors
     var picks by remember { mutableStateOf(current) }
+    val names = remember(medicines) { medicines.associate { QuickPicks.medicineKey(it.id) to it.name } }
     fun toggle(k: String) {
         picks = if (k in picks) picks - k else if (picks.size < QuickPicks.MAX) picks + k else return
         onChange(picks)
@@ -308,12 +310,18 @@ fun QuickPicksSheet(current: List<String>, fmt: Fmt, onChange: (List<String>) ->
             Text(fmt.s("quickN", picks.size, QuickPicks.MAX), fontWeight = FontWeight.SemiBold, color = c.ink)
             // the current picks, in order; a tap removes one
             if (picks.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (k in picks) CyclusChip(fmt.item(k), true, { toggle(k) })
+                for (k in picks) CyclusChip(names[k] ?: fmt.item(k), true, { toggle(k) })
             }
             for ((label, keys) in listOf("symptoms" to Catalog.SYMPTOMS, "feelings" to Catalog.EMOTIONS, "tags" to Catalog.TAGS)) {
                 Text(fmt.s(label).uppercase(fmt.locale), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = .7.sp, color = c.ink2)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (k in keys) CyclusChip(fmt.item(k), k in picks, { toggle(k) })
+                }
+            }
+            if (medicines.isNotEmpty()) {
+                Text(fmt.s("inc_meds").uppercase(fmt.locale), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = .7.sp, color = c.ink2)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((k, name) in names) CyclusChip(name, k in picks, { toggle(k) })
                 }
             }
         }

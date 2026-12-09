@@ -2,6 +2,7 @@ package com.nordinary.cyclus.backup
 
 import com.nordinary.cyclus.core.EpisodeKind
 import com.nordinary.cyclus.core.LhResult
+import com.nordinary.cyclus.core.Medicine
 import com.nordinary.cyclus.core.Mucus
 import com.nordinary.cyclus.core.OverrideKind
 import kotlinx.serialization.Serializable
@@ -17,6 +18,7 @@ data class ExportFile(
     val overrides: List<ExportOverride> = emptyList(),
     val episodes: List<ExportEpisode> = emptyList(),
     val tags: List<ExportTag> = emptyList(),
+    val medicines: List<ExportMedicine> = emptyList(),
     /** User preferences only ([SettingKeys.USER_PREFS]). */
     val prefs: Map<String, String> = emptyMap(),
     /** Device snapshot only: app-lock configuration ([SettingKeys.SECURITY]). Never present in user exports. */
@@ -46,6 +48,7 @@ data class ExportFile(
         const val MAX_ITEMS = 200
         const val MAX_KEY = 200
         const val MAX_NOTE = 20_000
+        const val MAX_MEDICINE_NAME = 100
     }
 
     /**
@@ -66,7 +69,8 @@ data class ExportFile(
         fun keys(l: Collection<String>, what: String) { if (l.size > MAX_ITEMS) bad(what); l.forEach { key(it, what) } }
         fun scale(v: Int?, what: String) { if (v != null && v !in 1..5) bad(what) }
 
-        if (logs.size > MAX_LOGS || overrides.size > MAX_LOGS || episodes.size > MAX_ITEMS * 10 || tags.size > MAX_ITEMS * 10) bad("size")
+        if (logs.size > MAX_LOGS || overrides.size > MAX_LOGS || episodes.size > MAX_ITEMS * 10 || tags.size > MAX_ITEMS * 10 ||
+            medicines.size > MAX_ITEMS * 10) bad("size")
         for (l in logs) {
             day(l.day, "log day")
             l.flow?.let { com.nordinary.cyclus.core.Flow.ofOrNull(it) ?: newer("flow") }
@@ -75,6 +79,7 @@ data class ExportFile(
             keys(l.symptoms, "symptoms"); keys(l.emotions, "emotions"); keys(l.tags, "tags")
             keys(l.symptomSeverity.keys, "severity"); if (l.symptomSeverity.values.any { it !in 1..3 }) bad("severity")
             keys(l.pain.keys, "pain"); if (l.pain.values.any { it !in 0..10 }) bad("pain")
+            keys(l.medicines.keys, "medicines"); if (l.medicines.values.any { it !in 0..Medicine.MAX_DOSES }) bad("doses")
             scale(l.mood, "mood"); scale(l.energy, "energy"); scale(l.sleep, "sleep"); scale(l.libido, "libido")
             l.bbt?.let { if (it.isNaN() || it !in 30.0..45.0) bad("bbt") }
             l.note?.let { if (it.length > MAX_NOTE) bad("note") }
@@ -96,6 +101,16 @@ data class ExportFile(
             t.name?.let { if (it.length > MAX_KEY) bad("tag name") }
             t.symbol?.let { if (it.length > MAX_KEY) bad("tag symbol") }
         }
+        for (m in medicines) {
+            key(m.id, "medicine id")
+            if (m.name.isBlank() || m.name.length > MAX_MEDICINE_NAME) bad("medicine name")
+            m.type?.let { key(it, "medicine type") }
+            val s = m.start?.let { day(it, "medicine start") }
+            val e = m.end?.let { day(it, "medicine end") }
+            if (m.regular && s == null) bad("medicine start")
+            if (s != null && e != null && e < s) bad("medicine end")
+            if (m.updatedAt < 0) bad("medicine updatedAt")
+        }
         if (prefs.size > MAX_ITEMS || prefs.values.any { it.length > MAX_NOTE }) bad("prefs")
         security?.let { if (it.size > MAX_ITEMS || it.values.any { v -> v.length > MAX_KEY }) bad("security") }
     }
@@ -112,6 +127,8 @@ data class ExportLog(
     val pain: Map<String, Int> = emptyMap(),
     val emotions: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
+    /** Medicine id → doses (as needed 1…20; regular: 0 = missed). */
+    val medicines: Map<String, Int> = emptyMap(),
     val mood: Int? = null,
     val energy: Int? = null,
     val sleep: Int? = null,
@@ -132,6 +149,20 @@ data class ExportOverride(val day: String, val kind: String, val reason: String?
 
 @Serializable
 data class ExportEpisode(val id: String, val kind: String, val start: String, val end: String? = null)
+
+/** A medicine from the person's list. `type` is a [com.nordinary.cyclus.core.MedicineType] key, kept as written. */
+@Serializable
+data class ExportMedicine(
+    val id: String,
+    val name: String,
+    val type: String? = null,
+    val regular: Boolean = false,
+    val start: String? = null,
+    val end: String? = null,
+    val archived: Boolean = false,
+    /** Epoch millis of the last change (merge: newer wins). */
+    val updatedAt: Long = 0,
+)
 
 @Serializable
 data class ExportTag(val id: String, val name: String? = null, val symbol: String? = null, val archived: Boolean = false)
