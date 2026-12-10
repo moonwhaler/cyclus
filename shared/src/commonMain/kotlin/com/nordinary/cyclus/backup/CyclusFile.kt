@@ -74,7 +74,7 @@ object CyclusFile {
         try {
             return openWith(bytes, nfc, h)
         } catch (e: CyclusFileException.WrongPassphraseOrDamaged) {
-            // files written before NFC was required (2026-11-23) used the passphrase as typed
+            // files from builds before 1.0.0 used the passphrase as typed
             if (nfc === passphrase) throw e
             return openWith(bytes, passphrase, h)
         } finally {

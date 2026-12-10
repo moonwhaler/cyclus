@@ -173,7 +173,7 @@ class HealthSync(private val ctx: Context) {
             val overrides = repo.observeOverrides().first()
             val today = LocalDate.now().toEpochDay().toInt()
             val links = repo.healthLinks()
-            // types we may not touch (permission revoked): leave their links alone
+            // types the app may not touch (permission revoked): leave their links alone
             val plan = HealthPlanner.plan(
                 HealthPlanner.desired(user, overrides, enabled, today), links.filterValues { it.type in canWrite }, System.currentTimeMillis(),
             )

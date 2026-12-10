@@ -1,4 +1,4 @@
--- v1 -> v2: Health Connect tables (slice 6). Existing data is untouched.
+-- v1 -> v2: Health Connect tables. Existing data is untouched.
 CREATE TABLE health_sample (
     record_id TEXT NOT NULL PRIMARY KEY, -- Health Connect record id (external apps only)
     type TEXT NOT NULL,                  -- flow | period | spotting | bbt | mucus | lh | sex

@@ -42,7 +42,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Notifications, widget side file, shortcut and the action entry (slice 5). Emulator only. */
+/** Notifications, widget side file, shortcut and the action entry. Emulator only. */
 @RunWith(AndroidJUnit4::class)
 class SurfacesDeviceTest {
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext

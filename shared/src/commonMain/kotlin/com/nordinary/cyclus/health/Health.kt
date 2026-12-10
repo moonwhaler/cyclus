@@ -15,7 +15,7 @@ enum class HealthType(val key: String) {
     companion object { fun of(key: String) = entries.firstOrNull { it.key == key } }
 }
 
-/** Write toggles in the Privacy Center; every one is off until the user switches it on (decision 2026-11-22). */
+/** Write toggles in the Privacy Center; every one is off until the user switches it on. */
 enum class HealthCategory(val key: String, val types: List<HealthType>) {
     BLEEDING("bleeding", listOf(HealthType.FLOW, HealthType.PERIOD)),
     SPOTTING("spotting", listOf(HealthType.SPOTTING)),

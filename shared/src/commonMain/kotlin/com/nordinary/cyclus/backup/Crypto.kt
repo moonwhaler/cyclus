@@ -1,6 +1,6 @@
 package com.nordinary.cyclus.backup
 
-/** Platform crypto + compression used by the `.cyclus` format (JVM/Android: javax.crypto + java.util.zip; iOS later: CommonCrypto + Compression). */
+/** Platform crypto + compression used by the `.cyclus` format (JVM/Android: javax.crypto + java.util.zip). */
 expect object CyclusCrypto {
     fun random(size: Int): ByteArray
     /**

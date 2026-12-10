@@ -36,7 +36,7 @@ def decode(data: bytes, passphrase: str | None = None, key: bytes | None = None,
             raise ValueError("passphrase required (mode 1)")
         if not (min_iterations <= iterations <= 10_000_000):
             raise ValueError(f"iterations out of range: {iterations}")
-        # FORMAT.md: key from UTF-8(NFC(passphrase)); files from before 2026-11-23 used the passphrase as typed
+        # FORMAT.md: key from UTF-8(NFC(passphrase)); files from builds before 1.0.0 used the passphrase as typed
         nfc = unicodedata.normalize("NFC", passphrase)
         candidates = [nfc] + ([passphrase] if passphrase != nfc else [])
         for i, p in enumerate(candidates):

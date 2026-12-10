@@ -40,7 +40,7 @@ const ANDROID_OVERRIDES = {
     de: 'Tippe auf einen Tag für Details. Lange drücken, um einen Periodenbeginn zu markieren.',
     en: 'Tap a day for details. Long-press to mark a period start.',
   },
-  // Privacy / erase / lock (slice 3): device, screen lock, biometrics and Google backup instead of iPhone, Face ID, iCloud
+  // Privacy / erase / lock: device, screen lock, biometrics and Google backup instead of iPhone, Face ID, iCloud
   onPhone: { de: 'Auf diesem Gerät', en: 'On this device' },
   onPhoneS: {
     de: 'Verschlüsselt. Der Schlüssel liegt im Hardware-Schlüsselspeicher und funktioniert nur bei entsperrtem Gerät.',
@@ -60,7 +60,7 @@ const ANDROID_OVERRIDES = {
     en: 'Older Google backups until the next backup runs, exports and PDFs you shared',
   },
   unlockBtn: { de: 'Entsperren', en: 'Unlock' },
-  // Onboarding (slice 4): no iPhone / Apple Health / Face ID on Android; import step is a .cyclus backup (Health Connect: A4)
+  // Onboarding: no iPhone / Apple Health / Face ID on Android; the import step takes a .cyclus backup
   pr1s: { de: 'Deine Daten bleiben auf deinem Gerät.', en: 'Your data stays on your device.' },
   pr3: { de: 'Du bestimmst, was du teilst.', en: 'You decide what you share.' },
   pr3s: { de: 'Exporte und Arztberichte gibt es nur, wenn du sie selbst erstellst.', en: 'Exports and doctor reports exist only when you create them.' },
@@ -311,7 +311,7 @@ for (const [L, dir] of Object.entries(LOCALES)) {
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'strings_tx.xml'), header + lines.join('\n') + '\n</resources>\n');
 }
-// English moved to values/ (2026-11-23): an old values-en/ copy would shadow it
+// English lives in values/: a values-en/ copy would shadow it
 rmSync(join(ROOT, 'androidApp', 'src', 'main', 'res', 'values-en', 'strings_tx.xml'), { force: true });
 
 // Kotlin lookup tables (no reflection / getIdentifier)

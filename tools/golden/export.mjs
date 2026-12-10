@@ -4,7 +4,7 @@
 //   node tools/golden/export.mjs            # writes shared/golden/*.json
 //
 // The prototype is the behavioural source of truth (ANDROID_PLAN §1, §9). Nothing here changes its logic:
-// we only slice the engine part out of the page and patch a few presentation helpers, so that text comes
+// only the engine part is sliced out of the page and a few presentation helpers are patched, so that text comes
 // out as {k, a} keys + args instead of localized strings.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

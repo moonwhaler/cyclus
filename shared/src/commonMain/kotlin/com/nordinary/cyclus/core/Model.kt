@@ -126,7 +126,7 @@ object Catalog {
         "Insomnia", "Hot flashes", "Night sweats", "Dizziness", "Diarrhea", "Constipation",
     )
     val EMOTIONS = listOf("Irritable", "Sad", "Anxious", "Sensitive", "Calm", "Happy")
-    /** Built-in tags. User-defined tags (later) get UUID keys. */
+    /** Built-in tags. Other tag keys (user-defined) are UUIDs. */
     val TAGS = listOf("Stress", "Travel", "Alcohol", "Sport", "Sick")
     val PINNED = listOf("Cramps", "Headache", "Tired", "Bloating")
     val PAIN_REGIONS = listOf("head", "chest", "upper", "lowL", "lowC", "lowR", "pelvis", "thighs")

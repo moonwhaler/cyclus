@@ -420,7 +420,7 @@ class AppViewModel(
         }
     }
 
-    // ---------------- onboarding (slice 4) ----------------
+    // ---------------- onboarding ----------------
 
     /** Stays true from the first onboarding screen until it is finished, even if an import fills the store meanwhile. */
     val onboardingActive = MutableStateFlow(false)
